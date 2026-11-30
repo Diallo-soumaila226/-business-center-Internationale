@@ -713,10 +713,7 @@ function App() {
     </>
   );
 }
-
-createRoot(document.getElementById('root')).render(<App />);
-
-            </a>
+     </a>
           </div>
         </section>
 
