@@ -1,173 +1,77 @@
-
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight,
-  Menu,
-  X,
-  MessageCircle,
-  ShoppingBag,
-  Sparkles,
-  ShieldCheck,
-  Zap,
-  BookOpen,
-  GraduationCap,
-  KeyRound,
-  Send,
-  ChevronRight,
-  Crown,
-  CheckCircle2,
-  Globe2,
-  Headphones,
-  Palette,
-  Layers3
+  ArrowUpRight, Menu, X, MessageCircle, ShoppingBag, Sparkles, ShieldCheck,
+  Zap, BookOpen, GraduationCap, KeyRound, Send, ChevronRight, Crown,
+  CheckCircle2, Globe2, Headphones, Palette, Layers3, CreditCard, Search,
+  Home, Image, Info
 } from 'lucide-react';
-
 import './style.css';
 
 const CHARIOW = 'https://rjrbcbpv.mychariow.market/';
 const WHATSAPP = '22655016018';
 
-const cards = [
-  {
-    id: 'black',
-    name: 'Noir & Or',
-    tier: 'SIGNATURE',
-    price: 2000,
-    desc: 'Prestige, élégance et finition dorée.',
-    style: 'black',
-    icon: '✦'
-  },
-  {
-    id: 'blue',
-    name: 'Bleu électrique',
-    tier: 'MODERNE',
-    price: 1500,
-    desc: 'Une identité numérique lumineuse.',
-    style: 'blue',
-    icon: '◈'
-  },
-  {
-    id: 'green',
-    name: 'Vert Émeraude',
-    tier: 'ÉLÉGANT',
-    price: 1500,
-    desc: 'Un style raffiné et distingué.',
-    style: 'green',
-    icon: '✧'
-  },
-  {
-    id: 'silver',
-    name: 'Argent',
-    tier: 'ESSENTIEL',
-    price: 1000,
-    desc: 'Une ligne sobre et minimaliste.',
-    style: 'silver',
-    icon: '◇'
-  }
+const cardThemes = [
+  ['Noir & Or', 'black', 'Prestige et élégance', 2000],
+  ['Bleu électrique', 'blue', 'Énergie et modernité', 1500],
+  ['Vert Émeraude', 'green', 'Raffinement distinctif', 1500],
+  ['Argent Cristal', 'silver', 'Sobriété lumineuse', 1000],
+  ['Or Royal', 'gold', 'Finition dorée premium', 2500],
+  ['Bordeaux Luxe', 'burgundy', 'Caractère et distinction', 2000],
+  ['Violet Impérial', 'purple', 'Créativité élégante', 1800],
+  ['Rose Champagne', 'rose', 'Douceur et prestige', 1800],
+  ['Bleu Océan', 'ocean', 'Profondeur et confiance', 1500],
+  ['Cuivre Élégant', 'copper', 'Chaleur métallique', 1800]
 ];
 
+const cards = Array.from({ length: 50 }, (_, i) => {
+  const theme = cardThemes[i % cardThemes.length];
+  const edition = Math.floor(i / cardThemes.length) + 1;
+  return {
+    id: `card-${i + 1}`,
+    name: edition === 1 ? theme[0] : `${theme[0]} ${edition}`,
+    style: theme[1],
+    desc: theme[2],
+    price: theme[3] + (i >= 20 ? ((i % 3) * 100) : 0),
+    tier: ['SIGNATURE', 'MODERNE', 'ÉLÉGANT', 'ESSENTIEL'][i % 4],
+    number: String(i + 1).padStart(2, '0'),
+    icon: ['✦', '◈', '✧', '◇', '✺'][i % 5]
+  };
+});
+
 const catalogue = [
-  {
-    icon: GraduationCap,
-    number: '01',
-    title: 'Formations',
-    description:
-      'Développe tes compétences et apprends de nouvelles stratégies pour faire progresser tes projets.',
-    tags: ['Apprentissage', 'Business'],
-    cta: 'Explorer les formations'
-  },
-  {
-    icon: BookOpen,
-    number: '02',
-    title: 'E-books',
-    description:
-      'Des guides pratiques et des ressources numériques pour apprendre à ton propre rythme.',
-    tags: ['Guides', 'Ressources'],
-    cta: 'Découvrir les e-books'
-  },
-  {
-    icon: KeyRound,
-    number: '03',
-    title: 'Licences digitales',
-    description:
-      'Découvre des licences et des ressources pour développer tes activités numériques.',
-    tags: ['PLR', 'MRR', 'Business'],
-    cta: 'Voir les licences'
-  },
-  {
-    icon: Palette,
-    number: '04',
-    title: 'Logos & Designs',
-    description:
-      'Des créations graphiques pour donner une identité professionnelle à ton activité.',
-    tags: ['Identité visuelle', 'Design'],
-    cta: 'Voir les créations'
-  }
+  { id: 'formations', icon: GraduationCap, number: '01', title: 'Formations', description: 'Développe tes compétences avec des formations pratiques pour tes projets et ton activité.', tags: ['Apprentissage', 'Business'], cta: 'Explorer les formations' },
+  { id: 'ebooks', icon: BookOpen, number: '02', title: 'E-books', description: 'Des guides pratiques et des ressources numériques pour apprendre à ton rythme.', tags: ['Guides', 'Ressources'], cta: 'Découvrir les e-books' },
+  { id: 'licences', icon: KeyRound, number: '03', title: 'Licences digitales', description: 'Découvre les licences PLR, MRR, RR et autres ressources pour tes activités.', tags: ['PLR', 'MRR', 'RR'], cta: 'Voir les licences' },
+  { id: 'logos', icon: Crown, number: '04', title: 'Logos', description: 'Des identités visuelles professionnelles pour donner du caractère à ta marque.', tags: ['Identité visuelle', 'Logo'], cta: 'Voir les logos' },
+  { id: 'designs', icon: Palette, number: '05', title: 'Designs', description: 'Des créations graphiques pour communiquer et valoriser tes offres.', tags: ['Affiches', 'Design'], cta: 'Voir les designs' }
 ];
 
 const services = [
-  {
-    icon: ShieldCheck,
-    title: 'Expérience transparente',
-    text: 'Des informations claires sur les produits et les services.'
-  },
-  {
-    icon: Zap,
-    title: 'Accès simplifié',
-    text: 'Retrouve les offres disponibles depuis notre boutique.'
-  },
-  {
-    icon: Headphones,
-    title: 'Assistance client',
-    text: 'Une équipe joignable pour répondre à tes questions.'
-  }
+  { icon: ShieldCheck, title: 'Expérience transparente', text: 'Des informations claires sur les produits et les services.' },
+  { icon: Zap, title: 'Accès simplifié', text: 'Retrouve les offres disponibles depuis notre boutique.' },
+  { icon: Headphones, title: 'Assistance client', text: 'Une équipe joignable pour répondre à tes questions.' }
 ];
 
-function formatPrice(price) {
-  return price.toLocaleString('fr-FR') + ' FCFA';
-}
-
-function whatsappLink(message) {
-  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
-}
+const money = n => `${n.toLocaleString('fr-FR')} FCFA`;
+const wa = message => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
 function VisaCard({ card, selected, onSelect }) {
   return (
-    <button
-      type="button"
-      className={`visa-card ${card.style} ${selected ? 'chosen' : ''}`}
-      onClick={() => onSelect(card)}
-      aria-pressed={selected}
-      aria-label={`Sélectionner la carte ${card.name}`}
-    >
+    <button type="button" className={`visa-card ${card.style} ${selected ? 'chosen' : ''}`}
+      onClick={() => onSelect?.(card)} aria-pressed={!!selected}
+      aria-label={`Sélectionner ${card.name}`}>
       <div className="card-top">
-        <span className="card-brand">
-          BUSINESS
-          <br />
-          CENTER
-        </span>
+        <span className="card-brand">BUSINESS<br />CENTER</span>
         <span className="card-tag">{card.tier}</span>
       </div>
-
       <div className="card-chip-row">
-        <div className="chip">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
+        <div className="chip"><i /><i /><i /><i /><i /><i /></div>
         <span className="contact-wave">)))</span>
       </div>
-
-      <div className="card-bottom">
-        <span className="card-mark">{card.icon}</span>
-        <span className="visa-word">VISA</span>
-      </div>
-
-      <div className="card-shine" />
+      <div className="card-bottom"><span className="card-mark">{card.icon}</span><span className="visa-word">VISA</span></div>
+      <span className="card-shine" />
+      <span className="card-number">{card.number || '•••• •••• ••••'}</span>
     </button>
   );
 }
@@ -175,668 +79,122 @@ function VisaCard({ card, selected, onSelect }) {
 function App() {
   const [chosen, setChosen] = useState(cards[0]);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [page, setPage] = useState('home');
+  const [search, setSearch] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState([{ from: 'bot', text: 'Bonjour ! Bienvenue chez Business Center International. Je peux te renseigner sur nos cartes graphiques, formations, e-books, licences, logos et designs.' }]);
 
-  const [messages, setMessages] = useState([
-    {
-      from: 'bot',
-      text:
-        'Bonjour ! Bienvenue chez Business Center International. Comment pouvons-nous t’aider aujourd’hui ?'
-    }
-  ]);
+  const filteredCards = useMemo(() => cards.filter(c => `${c.name} ${c.style} ${c.desc}`.toLowerCase().includes(search.toLowerCase())), [search]);
 
-  function closeMenu() {
+  function navigate(next) {
+    setPage(next);
     setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function sendMessage(event) {
-    if (event) event.preventDefault();
-
+    event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-
-    const lower = text.toLowerCase();
-
-    let answer =
-      'Merci pour ton message. Pour obtenir une réponse personnalisée, contacte notre administration sur WhatsApp.';
-
-    if (lower.includes('visa') || lower.includes('carte')) {
-      answer =
-        'Tu peux découvrir nos quatre modèles de cartes illustratives dans la section Cartes Visa. Sélectionne ton style pour demander des informations.';
-    } else if (lower.includes('formation')) {
-      answer =
-        'Retrouve nos formations disponibles dans la boutique officielle Business Center sur Chariow.';
-    } else if (
-      lower.includes('ebook') ||
-      lower.includes('e-book') ||
-      lower.includes('livre')
-    ) {
-      answer =
-        'Nos ressources et e-books sont accessibles depuis notre boutique officielle.';
-    } else if (
-      lower.includes('licence') ||
-      lower.includes('plr') ||
-      lower.includes('mrr')
-    ) {
-      answer =
-        'Découvre les licences digitales proposées dans notre catalogue Chariow.';
-    } else if (
-      lower.includes('logo') ||
-      lower.includes('design') ||
-      lower.includes('affiche')
-    ) {
-      answer =
-        'Notre espace créatif propose des solutions graphiques pour valoriser ton activité.';
-    } else if (
-      lower.includes('prix') ||
-      lower.includes('tarif')
-    ) {
-      answer =
-        'Les tarifs sont indiqués dans les différentes offres de notre boutique. Contacte notre équipe pour toute précision.';
-    } else if (
-      lower.includes('bonjour') ||
-      lower.includes('salut')
-    ) {
-      answer =
-        'Bonjour et bienvenue chez Business Center International ! Que souhaites-tu découvrir ?';
-    } else if (
-      lower.includes('contact') ||
-      lower.includes('whatsapp')
-    ) {
-      answer =
-        'Tu peux joindre notre équipe directement grâce au bouton WhatsApp présent sur cette page.';
-    }
-
-    setMessages(current => [
-      ...current,
-      { from: 'user', text },
-      { from: 'bot', text: answer }
-    ]);
-
+    const q = text.toLowerCase();
+    let answer = 'Merci pour ton message. Je ne dispose pas encore de cette information. Tu peux contacter directement notre administration sur WhatsApp pour obtenir une réponse personnalisée.';
+    if (q.includes('carte') || q.includes('visa')) answer = 'Nous proposons 50 maquettes graphiques de cartes, à des tarifs compris entre 1 000 et 2 500 FCFA selon le modèle. Ce sont des créations visuelles, pas des cartes bancaires émises ou activées.';
+    else if (q.includes('formation')) answer = 'Nos formations sont présentées dans notre boutique officielle Chariow. Ouvre la rubrique Formations puis consulte les offres disponibles.';
+    else if (q.includes('ebook') || q.includes('e-book') || q.includes('livre')) answer = 'Tu peux découvrir les e-books et ressources numériques dans la boutique officielle Business Center.';
+    else if (q.includes('licence') || q.includes('plr') || q.includes('mrr') || q.includes('rr')) answer = 'La rubrique Licences présente les ressources PLR, MRR, RR et autres licences numériques disponibles.';
+    else if (q.includes('logo')) answer = 'Les logos personnalisés et modèles seront présentés dans la galerie Logos. Pour une commande, contacte-nous sur WhatsApp.';
+    else if (q.includes('design') || q.includes('affiche')) answer = 'Les créations graphiques seront présentées dans la galerie Designs. Contacte-nous pour discuter de ton besoin.';
+    else if (q.includes('prix') || q.includes('tarif')) answer = 'Les maquettes de cartes sont proposées entre 1 000 et 2 500 FCFA. Les logos et designs sont prévus entre 1 000 et 2 000 FCFA.';
+    else if (q.includes('bonjour') || q.includes('salut')) answer = 'Bonjour et bienvenue ! Que souhaites-tu découvrir aujourd’hui ?';
+    else if (q.includes('contact') || q.includes('whatsapp') || q.includes('administration')) answer = 'Tu peux parler directement à notre équipe en cliquant sur le bouton WhatsApp ci-dessous.';
+    setMessages(current => [...current, { from: 'user', text }, { from: 'bot', text: answer }]);
     setDraft('');
   }
 
-  return (
-    <>
-      {/* NAVIGATION */}
-      <header className="nav">
-        <a className="brand" href="#home" onClick={closeMenu}>
-          <span className="brand-icon">
-            <Crown size={23} />
-          </span>
-          <span className="brand-name">
-            BUSINESS CENTER
-            <small>INTERNATIONAL</small>
-          </span>
-        </a>
+  function buyCard(card) {
+    window.open(wa(`Bonjour Business Center, je souhaite commander la maquette graphique "${card.name}" au prix de ${money(card.price)}. Merci de m'indiquer les modalités.`), '_blank', 'noopener,noreferrer');
+  }
 
-        <nav className={mobileMenu ? 'open' : ''}>
-          <a href="#home" onClick={closeMenu}>Accueil</a>
-          <a href="#cards" onClick={closeMenu}>Cartes Visa</a>
-          <a href="#catalog" onClick={closeMenu}>Catalogue</a>
-          <a href="#services" onClick={closeMenu}>Services</a>
-          <a href="#about" onClick={closeMenu}>À propos</a>
-          <a
-            href={CHARIOW}
-            target="_blank"
-            rel="noreferrer"
-            className="nav-shop"
-            onClick={closeMenu}
-          >
-            Boutique <ArrowUpRight size={16} />
-          </a>
-        </nav>
+  const activeCategory = catalogue.find(item => item.id === page);
 
-        <button
-          type="button"
-          className="menu-btn"
-          onClick={() => setMobileMenu(value => !value)}
-          aria-label="Ouvrir ou fermer le menu"
-        >
-          {mobileMenu ? <X /> : <Menu />}
-        </button>
-      </header>
-
-      <main id="home">
-        {/* ACCUEIL */}
-        <section className="hero">
-          <div className="hero-grid-pattern" />
-          <div className="hero-glow" />
-
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="dot" />
-              L'UNIVERS DU BUSINESS DIGITAL
-            </div>
-
-            <div className="hero-pretitle">
-              <Crown size={15} />
-              BUSINESS CENTER INTERNATIONAL
-            </div>
-
-            <h1>
-              Donne une nouvelle
-              <br />
-              dimension à ton
-              <br />
-              <em>ambition digitale.</em>
-            </h1>
-
-            <p>
-              Formations, e-books, licences, créations graphiques
-              et solutions digitales : découvre un univers conçu
-              pour accompagner tes ambitions.
-            </p>
-
-            <div className="hero-actions">
-              <a className="btn primary" href="#catalog">
-                Explorer le catalogue
-                <ChevronRight size={18} />
-              </a>
-
-              <a
-                className="btn secondary"
-                href={CHARIOW}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Boutique officielle
-                <ArrowUpRight size={18} />
-              </a>
-            </div>
-
-            <div className="trust">
-              <span>
-                <ShieldCheck size={16} />
-                Informations transparentes
-              </span>
-              <span>
-                <Zap size={16} />
-                Univers digital
-              </span>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <div className="visual-orbit orbit-one" />
-            <div className="visual-orbit orbit-two" />
-
-            <div className="floating-label">
-              <Sparkles size={16} />
-              COLLECTION SIGNATURE
-            </div>
-
-            <div className="hero-main-card">
-              <VisaCard
-                card={cards[0]}
-                selected={false}
-                onSelect={() => {
-                  document.getElementById('cards')?.scrollIntoView({
-                    behavior: 'smooth'
-                  });
-                }}
-              />
-            </div>
-
-            <div className="hero-card-back">
-              <VisaCard
-                card={cards[1]}
-                selected={false}
-                onSelect={() => {
-                  document.getElementById('cards')?.scrollIntoView({
-                    behavior: 'smooth'
-                  });
-                }}
-              />
-            </div>
-
-            <div className="visual-caption">
-              <span className="caption-line" />
-              <span>ÉLÉGANCE · INNOVATION · AMBITION</span>
-            </div>
-          </div>
-
-          <div className="hero-bottom-line">
-            <span>BUSINESS</span>
-            <span className="hero-line" />
-            <span>INNOVATION</span>
-            <span className="hero-line" />
-            <span>OPPORTUNITÉS</span>
-          </div>
-        </section>
-
-        {/* BANDEAU INTRODUCTIF */}
-        <section className="intro-strip">
-          <div className="intro-strip-inner">
-            <span className="intro-star">✦</span>
-            <p>
-              L'excellence digitale commence par les bons outils,
-              les bonnes idées et les bonnes opportunités.
-            </p>
-            <span className="intro-star">✦</span>
-          </div>
-        </section>
-
-        {/* CARTES */}
-        <section id="cards" className="section cards-section">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">
-                COLLECTION BUSINESS CENTER
-              </div>
-              <h2>Le style a son identité.</h2>
-            </div>
-
-            <p>
-              Découvre nos modèles illustratifs.
-              <br />
-              Choisis le style qui te correspond.
-            </p>
-          </div>
-
-          <div className="cards-grid">
-            {cards.map(card => (
-              <div className="card-tile" key={card.id}>
-                <VisaCard
-                  card={card}
-                  selected={chosen.id === card.id}
-                  onSelect={setChosen}
-                />
-
-                <div className="tile-details">
-                  <div>
-                    <span className="tile-category">
-                      {card.tier}
-                    </span>
-                    <h3>{card.name}</h3>
-                    <p>{card.desc}</p>
-                  </div>
-                  <strong>{formatPrice(card.price)}</strong>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="selected-panel">
-            <div className="selected-info">
-              <span className="selected-label">
-                <span className="dot" />
-                TA SÉLECTION
-              </span>
-
-              <h3>{chosen.name} · Business Center</h3>
-
-              <p>
-                Modèle graphique illustratif. Il ne s'agit pas
-                d'une carte bancaire émise ou d'un moyen de paiement.
-              </p>
-            </div>
-
-            <a
-              className="btn primary"
-              href={whatsappLink(
-                `Bonjour, je souhaite obtenir des informations sur le modèle illustratif ${chosen.name} de Business Center.`
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Demander des informations
-              <ArrowUpRight size={17} />
-            </a>
-          </div>
-        </section>
-
-        {/* CATALOGUE */}
-        <section id="catalog" className="section catalog-section">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">DÉCOUVRE NOS UNIVERS</div>
-              <h2>Un monde de possibilités.</h2>
-            </div>
-
-            <a
-              className="text-link"
-              href={CHARIOW}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Boutique complète
-              <ArrowUpRight size={16} />
-            </a>
-          </div>
-
-          <div className="catalog-grid">
-            {catalogue.map(item => {
-              const Icon = item.icon;
-
-              return (
-                <a
-                  className="catalog-card"
-                  key={item.title}
-                  href={CHARIOW}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <div className="catalog-card-top">
-                    <div className="catalog-icon">
-                      <Icon size={24} />
-                    </div>
-                    <span className="catalog-number">
-                      {item.number}
-                    </span>
-                  </div>
-
-                  <div className="catalog-card-content">
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                  </div>
-
-                  <div className="catalog-tags">
-                    {item.tags.map(tag => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-
-                  <span className="catalog-cta">
-                    {item.cta}
-                    <ArrowUpRight size={17} />
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-
-          <div className="shop-banner">
-            <div className="banner-icon">
-              <ShoppingBag size={30} />
-            </div>
-
-            <div className="banner-copy">
-              <span className="eyebrow">BOUTIQUE OFFICIELLE</span>
-              <h3>Ton prochain projet commence ici.</h3>
-              <p>
-                Explore les produits et ressources disponibles
-                dans notre boutique en ligne.
-              </p>
-            </div>
-
-            <a
-              href={CHARIOW}
-              target="_blank"
-              rel="noreferrer"
-              className="btn primary"
-            >
-              Visiter la boutique
-              <ArrowUpRight size={18} />
-            </a>
-          </div>
-        </section>
-
-        {/* SERVICES */}
-        <section id="services" className="section services-section">
-          <div className="section-heading centered-heading">
-            <div>
-              <div className="eyebrow">NOTRE ENGAGEMENT</div>
-              <h2>Une expérience pensée pour toi.</h2>
-              <p className="heading-description">
-                Nous voulons rendre la découverte de nos offres
-                simple, claire et agréable.
-              </p>
-            </div>
-          </div>
-
-          <div className="services-grid">
-            {services.map(service => {
-              const Icon = service.icon;
-
-              return (
-                <div className="service-card" key={service.title}>
-                  <div className="service-icon">
-                    <Icon size={25} />
-                  </div>
-                  <h3>{service.title}</h3>
-                  <p>{service.text}</p>
-                  <CheckCircle2 className="service-check" size={18} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* À PROPOS */}
-        <section id="about" className="section about-section">
-          <div className="about-content">
-            <div className="eyebrow">L'IDENTITÉ BUSINESS CENTER</div>
-
-            <h2>
-              Construire.
-              <br />
-              Apprendre.
-              <br />
-              <em>Évoluer.</em>
-            </h2>
-
-            <p>
-              Business Center International est un espace dédié
-              aux ressources digitales, à la créativité et aux
-              opportunités entrepreneuriales.
-            </p>
-
-            <div className="about-points">
-              <span>
-                <CheckCircle2 size={17} />
-                Ressources numériques
-              </span>
-              <span>
-                <CheckCircle2 size={17} />
-                Solutions créatives
-              </span>
-              <span>
-                <CheckCircle2 size={17} />
-                Accompagnement client
-              </span>
-            </div>
-
-            <a
-              className="btn secondary"
-              href={whatsappLink(
-                'Bonjour, je souhaite contacter Business Center International.'
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle size={17} />
-              Contacter notre équipe
-            </a>
-          </div>
-
-          <div className="about-visual">
-            <div className="about-orb">
-              <div className="orb-ring ring-one" />
-              <div className="orb-ring ring-two" />
-
-              <div className="orb-core">
-                <Crown size={42} />
-                <span>BCI</span>
-                <small>INTERNATIONAL</small>
-              </div>
-            </div>
-
-            <div className="about-floating floating-top">
-              <Globe2 size={18} />
-              <span>VISION INTERNATIONALE</span>
-            </div>
-
-            <div className="about-floating floating-bottom">
-              <Layers3 size={18} />
-              <span>UNIVERS DIGITAL</span>
-            </div>
-          </div>
-        </section>
-
-        {/* APPEL À L'ACTION */}
-        <section className="final-cta">
-          <div className="final-cta-glow" />
-
-          <span className="eyebrow">
-            BUSINESS CENTER INTERNATIONAL
-          </span>
-
-          <h2>
-            Prêt à passer
-            <br />
-            <em>à la prochaine étape ?</em>
-          </h2>
-
-          <p>
-            Explore nos ressources et découvre les opportunités
-            disponibles dans notre boutique.
-          </p>
-
-          <a
-            className="btn primary"
-            href={CHARIOW}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Découvrir la boutique
-            <ArrowUpRight size={18} />
-          </a>
-        </section>
-      </main>
-
-      {/* PIED DE PAGE */}
-      <footer className="footer">
-        <div className="footer-main">
-          <a className="brand" href="#home">
-            <span className="brand-icon">
-              <Crown size={22} />
-            </span>
-
-            <span className="brand-name">
-              BUSINESS CENTER
-              <small>INTERNATIONAL</small>
-            </span>
-          </a>
-
-          <p>Apprends · Entreprends · Réussis</p>
-
-          <div className="footer-links">
-            <a href="#home">Accueil</a>
-            <a href="#catalog">Catalogue</a>
-            <a href="#about">À propos</a>
-            <a
-              href={CHARIOW}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Boutique
-            </a>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} Business Center International.
-            Tous droits réservés.
-          </span>
-          <span>Cartes illustratives uniquement.</span>
-        </div>
-      </footer>
-
-      {/* BOUTON WHATSAPP */}
-      <a
-        className="whatsapp-fab"
-        href={whatsappLink(
-          'Bonjour, je souhaite obtenir des informations sur Business Center International.'
-        )}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Contacter Business Center sur WhatsApp"
-      >
-        <MessageCircle size={22} />
+  return <>
+    <header className="nav">
+      <a className="brand" href="#home" onClick={e => { e.preventDefault(); navigate('home'); }}>
+        <span className="brand-icon"><Crown size={23} /></span>
+        <span className="brand-name">BUSINESS CENTER<small>INTERNATIONAL</small></span>
       </a>
+      <nav className={mobileMenu ? 'open' : ''}>
+        <button onClick={() => navigate('home')}>Accueil</button>
+        <button onClick={() => navigate('cards')}>Cartes Visa</button>
+        {catalogue.map(item => <button key={item.id} onClick={() => navigate(item.id)}>{item.title}</button>)}
+        <a href={CHARIOW} target="_blank" rel="noreferrer" className="nav-shop">Boutique <ArrowUpRight size={16} /></a>
+      </nav>
+      <button type="button" className="menu-btn" onClick={() => setMobileMenu(v => !v)} aria-label="Menu">{mobileMenu ? <X /> : <Menu />}</button>
+    </header>
 
-      {/* BOUTON ASSISTANT */}
-      <button
-        type="button"
-        className="chat-fab"
-        onClick={() => setChatOpen(true)}
-        aria-label="Ouvrir l'assistant"
-      >
-        <MessageCircle size={21} />
-        <span>Besoin d'aide ?</span>
-      </button>
-
-      {/* FENÊTRE ASSISTANT */}
-      {chatOpen && (
-        <div className="chat-box">
-          <div className="chat-head">
-            <div className="bot-avatar">
-              <Crown size={19} />
-            </div>
-
-            <div>
-              <strong>Assistant Business Center</strong>
-              <small>Assistant automatique</small>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setChatOpen(false)}
-              aria-label="Fermer l'assistant"
-            >
-              <X />
-            </button>
+    {page === 'home' && <main id="home">
+      <section className="hero">
+        <div className="hero-grid-pattern" /><div className="hero-glow" />
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="dot" /> L'UNIVERS DU BUSINESS DIGITAL</div>
+          <div className="hero-pretitle"><Crown size={15} /> BUSINESS CENTER INTERNATIONAL</div>
+          <h1>Donne une nouvelle<br />dimension à ton<br /><em>ambition digitale.</em></h1>
+          <p>Formations, e-books, licences, cartes graphiques et créations visuelles : découvre un univers conçu pour accompagner tes ambitions.</p>
+          <div className="hero-actions">
+            <button className="btn primary" onClick={() => navigate('cards')}>Découvrir les cartes <ChevronRight size={18} /></button>
+            <a className="btn secondary" href={CHARIOW} target="_blank" rel="noreferrer">Boutique officielle <ArrowUpRight size={18} /></a>
           </div>
-
-          <div className="chat-messages" aria-live="polite">
-            {messages.map((message, index) => (
-              <div
-                className={`bubble ${message.from}`}
-                key={index}
-              >
-                {message.text}
-              </div>
-            ))}
-          </div>
-
-          <form
-            className="chat-input"
-            onSubmit={sendMessage}
-          >
-            <input
-              value={draft}
-              onChange={event => setDraft(event.target.value)}
-              placeholder="Écris ton message..."
-              aria-label="Ton message"
-            />
-
-            <button
-              type="submit"
-              aria-label="Envoyer le message"
-              disabled={!draft.trim()}
-            >
-              <Send size={17} />
-            </button>
-          </form>
-
-          <a
-            className="chat-whatsapp"
-            href={whatsappLink(
-              'Bonjour, je souhaite joindre Business Center International.'
-            )}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Parler à notre équipe sur WhatsApp
-            <ArrowUpRight size={15} />
-          </a>
+          <div className="trust"><span><ShieldCheck size={16} /> Informations transparentes</span><span><Zap size={16} /> Univers digital</span></div>
         </div>
-      )}
-    </>
-  );
+        <div className="hero-visual">
+          <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
+          <div className="floating-label"><Sparkles size={16} /> COLLECTION SIGNATURE</div>
+          <div className="hero-main-card"><VisaCard card={cards[0]} /></div>
+          <div className="hero-card-back"><VisaCard card={cards[1]} /></div>
+          <div className="visual-caption"><span className="caption-line" /><span>ÉLÉGANCE · INNOVATION · AMBITION</span></div>
+        </div>
+        <div className="hero-bottom-line"><span>BUSINESS</span><span className="hero-line" /><span>INNOVATION</span><span className="hero-line" /><span>OPPORTUNITÉS</span></div>
+      </section>
+
+      <section className="intro-strip"><div className="intro-strip-inner"><span className="intro-star">✦</span><p>L'excellence digitale commence par les bons outils, les bonnes idées et les bonnes opportunités.</p><span className="intro-star">✦</span></div></section>
+
+      <section className="section">
+        <div className="section-heading"><div><div className="eyebrow">NOS UNIVERS</div><h2>Explore nos collections.</h2></div><p>Accède directement à l'espace qui t'intéresse.</p></div>
+        <div className="catalog-grid">
+          <button className="catalog-card" onClick={() => navigate('cards')}><div className="catalog-card-top"><div className="catalog-icon"><CreditCard /></div><span className="catalog-number">50</span></div><div className="catalog-card-content"><h3>Cartes Visa</h3><p>50 maquettes graphiques élégantes et modernes.</p></div><div className="catalog-tags"><span>Maquettes</span><span>500–2 500 FCFA</span></div><span className="catalog-cta">Explorer les modèles <ArrowUpRight size={17} /></span></button>
+          {catalogue.map(item => { const Icon = item.icon; return <button className="catalog-card" key={item.id} onClick={() => navigate(item.id)}><div className="catalog-card-top"><div className="catalog-icon"><Icon size={24} /></div><span className="catalog-number">{item.number}</span></div><div className="catalog-card-content"><h3>{item.title}</h3><p>{item.description}</p></div><div className="catalog-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div><span className="catalog-cta">{item.cta} <ArrowUpRight size={17} /></span></button>; })}
+        </div>
+      </section>
+
+      <section className="section services-section" id="services">
+        <div className="section-heading centered-heading"><div><div className="eyebrow">NOTRE ENGAGEMENT</div><h2>Une expérience pensée pour toi.</h2><p className="heading-description">Nous voulons rendre la découverte de nos offres simple, claire et agréable.</p></div></div>
+        <div className="services-grid">{services.map(service => { const Icon = service.icon; return <div className="service-card" key={service.title}><div className="service-icon"><Icon size={25} /></div><h3>{service.title}</h3><p>{service.text}</p><CheckCircle2 className="service-check" size={18} /></div>; })}</div>
+      </section>
+
+      <section className="section about-section" id="about">
+        <div className="about-content"><div className="eyebrow">L'IDENTITÉ BUSINESS CENTER</div><h2>Construire.<br />Apprendre.<br /><em>Évoluer.</em></h2><p>Business Center International est un espace dédié aux ressources digitales, à la créativité et aux opportunités entrepreneuriales.</p><div className="about-points"><span><CheckCircle2 size={17} /> Ressources numériques</span><span><CheckCircle2 size={17} /> Solutions créatives</span><span><CheckCircle2 size={17} /> Accompagnement client</span></div><a className="btn secondary" href={wa('Bonjour, je souhaite contacter Business Center International.')} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Contacter notre équipe</a></div>
+        <div className="about-visual"><div className="about-orb"><div className="orb-ring ring-one" /><div className="orb-ring ring-two" /><div className="orb-core"><Crown size={42} /><span>BCI</span><small>INTERNATIONAL</small></div></div><div className="about-floating floating-top"><Globe2 size={18} /><span>VISION INTERNATIONALE</span></div><div className="about-floating floating-bottom"><Layers3 size={18} /><span>UNIVERS DIGITAL</span></div></div>
+      </section>
+      <section className="final-cta"><div className="final-cta-glow" /><span className="eyebrow">BUSINESS CENTER INTERNATIONAL</span><h2>Prêt à passer<br /><em>à la prochaine étape ?</em></h2><p>Explore nos ressources et découvre les opportunités disponibles dans notre boutique.</p><a className="btn primary" href={CHARIOW} target="_blank" rel="noreferrer">Découvrir la boutique <ArrowUpRight size={18} /></a></section>
+    </main>}
+
+    {page === 'cards' && <main className="page-main">
+      <section className="page-hero"><div className="eyebrow">COLLECTION BUSINESS CENTER</div><h1>50 modèles.<br /><em>Un style à ton image.</em></h1><p>Choisis ta maquette graphique préférée et contacte-nous pour commander.</p><div className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un modèle..." /></div></section>
+      <section className="section cards-section"><div className="section-heading"><div><div className="eyebrow">GALERIE COMPLÈTE</div><h2>{filteredCards.length} modèles disponibles</h2></div><p>Tarifs indicatifs : 500 à 2 500 FCFA.</p></div>
+        <div className="cards-grid">{filteredCards.map(card => <article className="card-tile" key={card.id}><VisaCard card={card} selected={chosen.id === card.id} onSelect={setChosen} /><div className="tile-details"><div><span className="tile-category">MODÈLE {card.number} · {card.tier}</span><h3>{card.name}</h3><p>{card.desc}</p></div><strong>{money(card.price)}</strong></div><div className="card-actions"><button className="btn secondary small" onClick={() => setChosen(card)}>Détails</button><button className="btn primary small" onClick={() => buyCard(card)}>Commander <ArrowUpRight size={15} /></button></div></article>)}</div>
+        <div className="selected-panel"><div className="selected-info"><span className="selected-label"><span className="dot" /> TA SÉLECTION</span><h3>{chosen.name}</h3><p>{chosen.desc}. Maquette graphique uniquement, non émise et non utilisable comme moyen de paiement.</p><strong>{money(chosen.price)}</strong></div><button className="btn primary" onClick={() => buyCard(chosen)}>Commander ce modèle <ArrowUpRight size={17} /></button></div>
+      </section>
+    </main>}
+
+    {activeCategory && <main className="page-main"><section className="page-hero"><div className="eyebrow">BUSINESS CENTER · CATALOGUE</div><h1>{activeCategory.title}<br /><em>à découvrir.</em></h1><p>{activeCategory.description}</p></section><section className="section category-content"><div className="empty-gallery"><div className="empty-icon">{React.createElement(activeCategory.icon, { size: 34 })}</div><h2>Découvre nos offres disponibles</h2><p>Consulte notre boutique officielle pour voir les produits, les descriptions, les prix et les conditions d'achat à jour.</p><a className="btn primary" href={CHARIOW} target="_blank" rel="noreferrer">Accéder à la boutique <ArrowUpRight size={17} /></a><small>Les galeries de logos et de designs seront enrichies avec les visuels définitifs.</small></div></section></main>}
+
+    <footer className="footer"><div className="footer-main"><a className="brand" href="#home" onClick={e => { e.preventDefault(); navigate('home'); }}><span className="brand-icon"><Crown size={22} /></span><span className="brand-name">BUSINESS CENTER<small>INTERNATIONAL</small></span></a><p>Apprends · Entreprends · Réussis</p><div className="footer-links"><button onClick={() => navigate('home')}>Accueil</button><button onClick={() => navigate('cards')}>Cartes Visa</button><a href={CHARIOW} target="_blank" rel="noreferrer">Boutique</a><a href={wa('Bonjour Business Center.')} target="_blank" rel="noreferrer">Contact</a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Business Center International. Tous droits réservés.</span><span>Maquettes graphiques uniquement.</span></div></footer>
+
+    <a className="whatsapp-fab" href={wa('Bonjour, je souhaite obtenir des informations sur Business Center International.')} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={22} /></a>
+    <button type="button" className="chat-fab" onClick={() => setChatOpen(true)}><MessageCircle size={21} /><span>Besoin d'aide ?</span></button>
+    {chatOpen && <div className="chat-box"><div className="chat-head"><div className="bot-avatar"><Crown size={19} /></div><div><strong>Assistant Business Center</strong><small>Assistant automatique · relais WhatsApp</small></div><button type="button" onClick={() => setChatOpen(false)} aria-label="Fermer"><X /></button></div><div className="chat-messages" aria-live="polite">{messages.map((m, i) => <div className={`bubble ${m.from}`} key={i}>{m.text}</div>)}</div><form className="chat-input" onSubmit={sendMessage}><input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écris ton message..." aria-label="Ton message" /><button type="submit" disabled={!draft.trim()} aria-label="Envoyer"><Send size={17} /></button></form><a className="chat-whatsapp" href={wa('Bonjour, je souhaite parler à l’administration Business Center.')} target="_blank" rel="noreferrer">Parler à l'administration sur WhatsApp <ArrowUpRight size={15} /></a></div>}
+  </>;
 }
 
 createRoot(document.getElementById('root')).render(<App />);
