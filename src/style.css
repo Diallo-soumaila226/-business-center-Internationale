@@ -1046,3 +1046,481 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* =====================================
+   CORRECTIONS DE COMPATIBILITÉ JSX
+===================================== */
+
+.hero-grid-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .12;
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 45px 45px;
+}
+
+.hero-pretitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  margin-top: 24px;
+}
+
+.hero-main-card {
+  position: relative;
+  z-index: 2;
+  width: min(410px, 92%);
+}
+
+.hero-main-card .visa-card {
+  width: 100%;
+  height: 255px;
+  box-shadow: 0 35px 90px #000b,
+    0 0 45px rgba(228,196,119,.12);
+}
+
+.hero-card-back {
+  z-index: 1;
+}
+
+.hero-card-back .visa-card {
+  pointer-events: none;
+}
+
+.card-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  position: relative;
+  z-index: 1;
+}
+
+.card-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255,255,255,.08) 50%,
+    transparent 65%
+  );
+}
+
+.visual-orbit {
+  position: absolute;
+  border: 1px solid rgba(228,196,119,.15);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.orbit-one {
+  width: 390px;
+  height: 390px;
+}
+
+.orbit-two {
+  width: 320px;
+  height: 320px;
+}
+
+.visual-caption {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #9aa8bd;
+  font-size: 9px;
+  letter-spacing: .16em;
+  white-space: nowrap;
+  transform: rotate(4deg);
+}
+
+.caption-line {
+  width: 30px;
+  height: 1px;
+  background: var(--gold);
+}
+
+.hero-bottom-line {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 65px;
+  color: #8795aa;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.hero-line {
+  width: 45px;
+  height: 1px;
+  background: rgba(228,196,119,.4);
+}
+
+.intro-strip {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: rgba(18,29,47,.65);
+  padding: 22px;
+}
+
+.intro-strip-inner {
+  max-width: 900px;
+  margin: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.intro-strip p {
+  color: #c8d1df;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.intro-star {
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.centered-heading {
+  justify-content: center;
+  text-align: center;
+}
+
+.centered-heading > div {
+  max-width: 700px;
+}
+
+.centered-heading .eyebrow {
+  justify-content: center;
+}
+
+.heading-description {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+  margin-top: 17px;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.service-card {
+  position: relative;
+  padding: 28px;
+  min-height: 190px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #152137, #0d1625);
+  transition: .3s ease;
+}
+
+.service-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(228,196,119,.5);
+}
+
+.service-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--gold);
+  background: rgba(228,196,119,.08);
+  border: 1px solid rgba(228,196,119,.25);
+}
+
+.service-card h3 {
+  font-size: 17px;
+  margin: 20px 0 8px;
+}
+
+.service-card p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.service-check {
+  position: absolute;
+  right: 22px;
+  top: 24px;
+  color: #65c99b;
+}
+
+.about-points {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.about-points span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c4d0e0;
+  font-size: 12px;
+}
+
+.about-points svg {
+  color: var(--gold);
+}
+
+.orb-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.orb-core span {
+  font-size: 42px;
+}
+
+.orb-core small {
+  font-size: 9px;
+  letter-spacing: .25em;
+}
+
+.ring-one {
+  animation-duration: 20s;
+}
+
+.ring-two {
+  inset: -42px;
+  animation: orbit 35s linear infinite reverse;
+  opacity: .5;
+}
+
+.about-visual {
+  position: relative;
+  min-width: 300px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 55px 15px;
+}
+
+.about-floating {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid rgba(228,196,119,.25);
+  border-radius: 30px;
+  background: #142037;
+  color: #d8dfeb;
+  font-size: 9px;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px #0006;
+}
+
+.about-floating svg {
+  color: var(--gold);
+}
+
+.floating-top {
+  top: 15px;
+  right: 0;
+}
+
+.floating-bottom {
+  bottom: 15px;
+  left: 0;
+}
+
+.final-cta {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 90px 20px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(140deg, #111d31, #080e19);
+}
+
+.final-cta > *:not(.final-cta-glow) {
+  position: relative;
+  z-index: 1;
+}
+
+.final-cta-glow {
+  position: absolute;
+  width: 450px;
+  height: 300px;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  background: #286ddc;
+  filter: blur(150px);
+  opacity: .17;
+}
+
+.final-cta .eyebrow {
+  justify-content: center;
+}
+
+.final-cta h2 {
+  font-size: clamp(35px, 5vw, 58px);
+  line-height: 1.15;
+  margin: 22px 0;
+}
+
+.final-cta p {
+  color: var(--muted);
+  max-width: 500px;
+  margin: 0 auto 27px;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.footer {
+  display: block;
+}
+
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  color: #9aa8bd;
+  font-size: 11px;
+}
+
+.footer-links a:hover {
+  color: var(--gold);
+}
+
+.footer-bottom {
+  border-top: 1px solid var(--line);
+  margin-top: 25px;
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #8290a6;
+  font-size: 10px;
+}
+
+.whatsapp-fab {
+  position: fixed;
+  bottom: 25px;
+  left: 22px;
+  z-index: 10;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #20b968;
+  box-shadow: 0 8px 25px #0008;
+  transition: .25s ease;
+}
+
+.whatsapp-fab:hover {
+  transform: translateY(-4px);
+  background: #159c55;
+}
+
+@media (max-width: 800px) {
+  .services-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .about-visual {
+    align-self: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 580px) {
+  .hero-main-card .visa-card {
+    height: 185px;
+    padding: 17px;
+  }
+
+  .hero-bottom-line {
+    gap: 8px;
+    font-size: 7px;
+    margin-top: 35px;
+  }
+
+  .hero-line {
+    width: 18px;
+  }
+
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .intro-strip-inner {
+    gap: 9px;
+  }
+
+  .intro-strip p {
+    font-size: 11px;
+  }
+
+  .about-visual {
+    min-width: 0;
+  }
+
+  .about-floating {
+    font-size: 8px;
+    padding: 9px;
+  }
+
+  .footer-main {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .footer-links {
+    gap: 13px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+  }
+
+  .whatsapp-fab {
+    left: 13px;
+    bottom: 17px;
+    width: 46px;
+    height: 46px;
+  }
+}
+
