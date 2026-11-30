@@ -11,7 +11,7 @@ const cards = [
  {id:'green',name:'Vert Émeraude',tier:'ÉLÉGANT',price:1500,desc:'Un style calme et distingué.',style:'green',icon:'✧'},
  {id:'silver',name:'Argent',tier:'MINIMAL',price:1000,desc:'Une ligne sobre et épurée.',style:'silver',icon:'◇'}
 ];
-const catalog=[
+const catalogue = [
  {icon:GraduationCap,title:'Formations',description:'Apprends et développe de nouvelles compétences.',cta:'Voir les formations'},
  {icon:BookOpen,title:'E-books',description:'Des ressources numériques à consulter à ton rythme.',cta:'Découvrir les e-books'},
  {icon:KeyRound,title:'Licences',description:'Retrouve les licences et offres disponibles.',cta:'Voir les licences'},
