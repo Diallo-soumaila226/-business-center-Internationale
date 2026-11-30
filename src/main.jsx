@@ -707,13 +707,7 @@ function App() {
           >
             Parler à notre équipe sur WhatsApp
             <ArrowUpRight size={15} />
-          </a>
-        </div>
-      )}
-    </>
-  );
-}
-     </a>
+           </a>
           </div>
         </section>
 
