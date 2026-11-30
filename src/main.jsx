@@ -715,3 +715,259 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />);
+
+            </a>
+          </div>
+        </section>
+
+        <section id="services" className="section services-section">
+          <div className="section-heading centered-heading">
+            <div>
+              <div className="eyebrow">NOTRE ENGAGEMENT</div>
+              <h2>Une expérience pensée pour toi.</h2>
+              <p className="heading-description">
+                Nous voulons rendre la découverte de nos offres
+                simple, claire et agréable.
+              </p>
+            </div>
+          </div>
+
+          <div className="services-grid">
+            {services.map(service => {
+              const Icon = service.icon;
+
+              return (
+                <div className="service-card" key={service.title}>
+                  <div className="service-icon">
+                    <Icon size={25} />
+                  </div>
+                  <h3>{service.title}</h3>
+                  <p>{service.text}</p>
+                  <CheckCircle2 className="service-check" size={18} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="about" className="section about-section">
+          <div className="about-content">
+            <div className="eyebrow">L'IDENTITÉ BUSINESS CENTER</div>
+
+            <h2>
+              Construire.
+              <br />
+              Apprendre.
+              <br />
+              <em>Évoluer.</em>
+            </h2>
+
+            <p>
+              Business Center International est un espace dédié
+              aux ressources digitales, à la créativité et aux
+              opportunités entrepreneuriales.
+            </p>
+
+            <div className="about-points">
+              <span><CheckCircle2 size={17} /> Ressources numériques</span>
+              <span><CheckCircle2 size={17} /> Solutions créatives</span>
+              <span><CheckCircle2 size={17} /> Accompagnement client</span>
+            </div>
+
+            <a
+              className="btn secondary"
+              href={whatsappLink(
+                'Bonjour, je souhaite contacter Business Center International.'
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={17} />
+              Contacter notre équipe
+            </a>
+          </div>
+
+          <div className="about-visual">
+            <div className="about-orb">
+              <div className="orb-ring ring-one" />
+              <div className="orb-ring ring-two" />
+
+              <div className="orb-core">
+                <Crown size={42} />
+                <span>BCI</span>
+                <small>INTERNATIONAL</small>
+              </div>
+            </div>
+
+            <div className="about-floating floating-top">
+              <Globe2 size={18} />
+              <span>VISION INTERNATIONALE</span>
+            </div>
+
+            <div className="about-floating floating-bottom">
+              <Layers3 size={18} />
+              <span>UNIVERS DIGITAL</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="final-cta">
+          <div className="final-cta-glow" />
+
+          <span className="eyebrow">
+            BUSINESS CENTER INTERNATIONAL
+          </span>
+
+          <h2>
+            Prêt à passer
+            <br />
+            <em>à la prochaine étape ?</em>
+          </h2>
+
+          <p>
+            Explore nos ressources et découvre les opportunités
+            disponibles dans notre boutique.
+          </p>
+
+          <a
+            className="btn primary"
+            href={CHARIOW}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Découvrir la boutique
+            <ArrowUpRight size={18} />
+          </a>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="footer-main">
+          <a className="brand" href="#home">
+            <span className="brand-icon">
+              <Crown size={22} />
+            </span>
+
+            <span className="brand-name">
+              BUSINESS CENTER
+              <small>INTERNATIONAL</small>
+            </span>
+          </a>
+
+          <p>Apprends · Entreprends · Réussis</p>
+
+          <div className="footer-links">
+            <a href="#home">Accueil</a>
+            <a href="#catalog">Catalogue</a>
+            <a href="#about">À propos</a>
+            <a href={CHARIOW} target="_blank" rel="noopener noreferrer">
+              Boutique
+            </a>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Business Center International.
+            Tous droits réservés.
+          </span>
+
+          <span>Cartes illustratives uniquement.</span>
+        </div>
+      </footer>
+
+      <a
+        className="whatsapp-fab"
+        href={whatsappLink(
+          'Bonjour, je souhaite obtenir des informations sur Business Center International.'
+        )}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Contacter Business Center sur WhatsApp"
+      >
+        <MessageCircle size={22} />
+      </a>
+
+      <button
+        type="button"
+        className="chat-fab"
+        onClick={() => setChatOpen(true)}
+        aria-label="Ouvrir l'assistant"
+      >
+        <MessageCircle size={21} />
+        <span>Besoin d'aide ?</span>
+      </button>
+
+      {chatOpen && (
+        <div className="chat-box">
+          <div className="chat-head">
+            <div className="bot-avatar">
+              <Crown size={19} />
+            </div>
+
+            <div>
+              <strong>Assistant Business Center</strong>
+              <small>Assistant automatique</small>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setChatOpen(false)}
+              aria-label="Fermer l'assistant"
+            >
+              <X />
+            </button>
+          </div>
+
+          <div className="chat-messages" aria-live="polite">
+            {messages.map((message, index) => (
+              <div
+                className={`bubble ${message.from}`}
+                key={index}
+              >
+                {message.text}
+              </div>
+            ))}
+          </div>
+
+          <form
+            className="chat-input"
+            onSubmit={event => {
+              event.preventDefault();
+              sendMessage();
+            }}
+          >
+            <input
+              value={draft}
+              onChange={event => setDraft(event.target.value)}
+              placeholder="Écris ton message..."
+              aria-label="Ton message"
+            />
+
+            <button
+              type="submit"
+              aria-label="Envoyer le message"
+              disabled={!draft.trim()}
+            >
+              <Send size={17} />
+            </button>
+          </form>
+
+          <a
+            className="chat-whatsapp"
+            href={whatsappLink(
+              'Bonjour, je souhaite joindre Business Center International.'
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Parler à notre équipe sur WhatsApp
+            <ArrowUpRight size={15} />
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
