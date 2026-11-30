@@ -952,7 +952,7 @@ function App() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Parler à notre équipe sur WhatsApp
+                        Parler à notre équipe sur WhatsApp
             <ArrowUpRight size={15} />
           </a>
         </div>
