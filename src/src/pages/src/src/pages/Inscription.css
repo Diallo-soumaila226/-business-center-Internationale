@@ -1,0 +1,207 @@
+
+.inscription-page {
+  min-height: 100vh;
+  padding: 35px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    radial-gradient(circle at top, #172a48 0%, transparent 45%),
+    #080c17;
+  color: #f4f6fb;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.inscription-card {
+  width: 100%;
+  max-width: 490px;
+  padding: 35px;
+  background: rgba(16, 23, 39, 0.96);
+  border: 1px solid rgba(214, 174, 82, 0.35);
+  border-radius: 22px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+}
+
+.inscription-brand {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.inscription-brand span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 65px;
+  height: 65px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #d6ae52, #fff0b0);
+  color: #101727;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.inscription-brand h1 {
+  color: #e5c16c;
+  font-size: 21px;
+  margin: 15px 0 7px;
+}
+
+.inscription-brand p {
+  color: #9aa5b9;
+  font-size: 13px;
+}
+
+.inscription-card h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.account-types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.account-types button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #34415a;
+  background: #111d31;
+  color: #c4ccda;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.account-types button.active {
+  color: #f3d47f;
+  border-color: #d6ae52;
+  background: rgba(214, 174, 82, 0.12);
+}
+
+.inscription-card form > label {
+  display: block;
+  margin: 17px 0 8px;
+  color: #dce3ef;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inscription-card input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #34415a;
+  background: #0a1220;
+  color: white;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.inscription-card input:focus {
+  border-color: #d6ae52;
+}
+
+.input-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  background: #0a1220;
+  border: 1px solid #34415a;
+  border-radius: 10px;
+  color: #d6ae52;
+}
+
+.input-icon input {
+  border: none !important;
+  background: transparent !important;
+}
+
+.input-icon button {
+  margin-right: 10px;
+  border: 0;
+  background: transparent;
+  color: #aab5c8;
+  cursor: pointer;
+}
+
+.seller-notice {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(31, 78, 121, 0.2);
+  border: 1px solid #285d91;
+  color: #b9d8fa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.terms {
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px !important;
+}
+
+.terms input {
+  accent-color: #d6ae52;
+}
+
+.form-message {
+  padding: 12px;
+  border-radius: 9px;
+  background: rgba(214, 174, 82, 0.1);
+  color: #f3d47f;
+  font-size: 13px;
+}
+
+.submit-register {
+  width: 100%;
+  margin-top: 22px;
+  padding: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #d6ae52, #ffe39a);
+  color: #101727;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.submit-register:hover {
+  transform: translateY(-2px);
+}
+
+.login-link {
+  margin-top: 25px;
+  text-align: center;
+  color: #9aa5b9;
+  font-size: 13px;
+}
+
+.login-link a {
+  color: #e5c16c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .inscription-card {
+    padding: 24px 18px;
+  }
+
+  .inscription-brand h1 {
+    font-size: 18px;
+  }
+}
