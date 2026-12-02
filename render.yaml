@@ -1,6 +1,7 @@
+
 services:
   - type: web
-    name: dg-tyran-business-center
+    name: business-center-international
     runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
