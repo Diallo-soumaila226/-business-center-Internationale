@@ -1,6 +1,9 @@
 
 import React, { useState } from 'react';
-import { UserPlus, Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import {
+  UserPlus, Mail, Lock, User, Eye, EyeOff,
+  ArrowLeft, Store, ShoppingBag
+} from 'lucide-react';
 
 export default function Inscription({ onRegister, onLogin, onBack }) {
   const [nom, setNom] = useState('');
@@ -10,6 +13,7 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
   const [role, setRole] = useState('customer');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,14 +30,17 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
     }
 
     if (typeof onRegister !== 'function') {
-      setMessage('Le service d’inscription sera connecté à la base de données à la prochaine étape.');
+      setMessage('Le service d’inscription n’est pas encore connecté.');
       return;
     }
 
     try {
-      await onRegister({ nom, email, password, role });
+      setLoading(true);
+      await onRegister({ nom, email: email.trim(), password, role });
     } catch (error) {
       setMessage(error?.message || 'Une erreur est survenue. Réessaie.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,6 +66,7 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
               value={nom}
               onChange={(e) => setNom(e.target.value)}
               placeholder="Ton nom complet"
+              autoComplete="name"
               required
             />
           </div>
@@ -71,6 +79,7 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="exemple@email.com"
+              autoComplete="email"
               required
             />
           </div>
@@ -84,11 +93,12 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Au moins 8 caractères"
               minLength={8}
+              autoComplete="new-password"
               required
             />
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
+              onClick={() => setShowPassword(v => !v)}
               aria-label="Afficher ou masquer le mot de passe"
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -103,34 +113,56 @@ export default function Inscription({ onRegister, onLogin, onBack }) {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirme ton mot de passe"
+              autoComplete="new-password"
               required
             />
           </div>
 
-          <label>Type de compte</label>
+          <label>Choisis ton espace</label>
           <select
             className="auth-select"
             value={role}
             onChange={(e) => setRole(e.target.value)}
           >
             <option value="customer">Client — acheter des produits</option>
-            <option value="seller">Vendeur — proposer des produits</option>
+            <option value="seller">Vendeur — vendre mes produits</option>
           </select>
 
-          <p className="auth-hint">
-            Les comptes vendeurs devront être validés par l’administration.
-          </p>
+          {role === 'seller' && (
+            <p className="auth-hint">
+              <Store size={16} />
+              Crée ton compte vendeur et prépare ta boutique.
+              Tu pourras ajouter tes produits et les publier après
+              les contrôles automatiques de la plateforme.
+            </p>
+          )}
 
-          {message && <p className="auth-message" role="alert">{message}</p>}
+          {role === 'customer' && (
+            <p className="auth-hint">
+              <ShoppingBag size={16} />
+              Crée ton compte pour découvrir les produits et suivre tes achats.
+            </p>
+          )}
 
-          <button type="submit" className="auth-submit">
-            <UserPlus size={18} /> Créer mon compte
+          {message && (
+            <p className="auth-message" role="alert">{message}</p>
+          )}
+
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            <UserPlus size={18} />
+            {loading ? 'Création du compte...' : 'Créer mon compte'}
           </button>
         </form>
 
         <p className="auth-switch">
           Tu as déjà un compte ?{' '}
-          <button type="button" onClick={onLogin}>Se connecter</button>
+          <button type="button" onClick={onLogin}>
+            Se connecter
+          </button>
         </p>
       </section>
     </main>
