@@ -1,0 +1,17 @@
+
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = 'https://rwygwacixcqconopilnd.supabase.co';
+
+// Remplace cette valeur par ta clé publique (publishable) Supabase.
+// Ne mets JAMAIS ta clé secrète ici.
+const SUPABASE_PUBLISHABLE_KEY = 'COLLE_TA_CLE_PUBLIQUE_ICI';
+
+if (SUPABASE_PUBLISHABLE_KEY === 'COLLE_TA_CLE_PUBLIQUE_ICI') {
+  console.warn('Configure la clé publique Supabase dans src/lib/supabase.js');
+}
+
+export const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
