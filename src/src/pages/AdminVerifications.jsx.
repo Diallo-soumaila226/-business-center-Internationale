@@ -1,6 +1,17 @@
 
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, RefreshCw, Check, X, Eye } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ShieldCheck,
+  RefreshCw,
+  Check,
+  X,
+  Eye,
+  AlertCircle,
+  Clock,
+  UserCheck
+} from 'lucide-react';
+
+import { supabase } from '../lib/supabase.js';
 
 import {
   listPendingVerifications,
@@ -15,28 +26,36 @@ export default function AdminVerifications() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(null);
+  const [openingDocument, setOpeningDocument] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function loadRequests() {
+  const loadRequests = useCallback(async () => {
     setLoading(true);
     setError('');
 
     try {
       const data = await listPendingVerifications();
-      setRequests(data);
+      setRequests(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'Impossible de charger les demandes.');
+      setError(
+        err?.message || 'Impossible de charger les demandes.'
+      );
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadRequests();
-  }, []);
+  }, [loadRequests]);
 
   async function handleReview(request, status) {
+    if (!request?.id) {
+      setError('Identifiant de demande introuvable.');
+      return;
+    }
+
     const confirmation = window.confirm(
       status === 'approved'
         ? 'Confirmer la validation de ce vendeur ?'
@@ -50,129 +69,262 @@ export default function AdminVerifications() {
     setMessage('');
 
     try {
-      const { data: { user }, error: authError } =
-        await (await import('../lib/supabase.js')).supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError
+      } = await supabase.auth.getUser();
 
       if (authError) throw authError;
-      if (!user) throw new Error('Connexion administrateur requise.');
 
+      if (!user) {
+        throw new Error('Vous devez être connecté.');
+      }
+
+      // La fonction Supabase doit aussi vérifier
+      // que cet utilisateur possède réellement le rôle admin.
       await reviewSellerVerification(
         request.id,
         status,
         user.id
       );
 
-      setMessage('Décision enregistrée avec succès.');
+      setMessage(
+        status === 'approved'
+          ? 'Demande approuvée avec succès.'
+          : 'Demande refusée avec succès.'
+      );
+
       await loadRequests();
     } catch (err) {
-      setError(err.message || 'La décision n’a pas pu être enregistrée.');
+      setError(
+        err?.message || 'Impossible d’enregistrer cette décision.'
+      );
     } finally {
       setProcessing(null);
     }
   }
 
-  async function openDocument(path) {
+  async function openDocument(path, documentType) {
+    if (!path) {
+      setError('Document introuvable.');
+      return;
+    }
+
+    setOpeningDocument(documentType);
+    setError('');
+
     try {
       const url = await getSellerDocumentUrl(path);
-      window.open(url, '_blank', 'noopener,noreferrer');
+
+      // Ouverture d'une URL temporaire sécurisée.
+      const opened = window.open(
+        url,
+        '_blank',
+        'noopener,noreferrer'
+      );
+
+      if (!opened) {
+        setMessage(
+          'Le navigateur a bloqué la fenêtre. Autorise les fenêtres temporaires pour consulter le document.'
+        );
+      }
     } catch (err) {
-      setError(err.message || 'Impossible d’ouvrir le document.');
+      setError(
+        err?.message || 'Impossible d’ouvrir le document.'
+      );
+    } finally {
+      setOpeningDocument(null);
     }
   }
 
   return (
     <main className="dashboard">
+
       <header className="dashboard-header">
         <div>
           <span className="dashboard-tag">
             BUSINESS CENTER INTERNATIONAL
           </span>
+
           <h1>Vérification des vendeurs</h1>
-          <p>Examen des demandes d'inscription vendeur.</p>
+
+          <p>
+            Centre de contrôle des demandes d'inscription
+            des vendeurs.
+          </p>
         </div>
 
         <button
+          type="button"
           className="dashboard-button"
           onClick={loadRequests}
           disabled={loading}
         >
-          <RefreshCw size={17} /> Actualiser
+          <RefreshCw size={17} />
+          {loading ? 'Chargement...' : 'Actualiser'}
         </button>
       </header>
 
       <section className="dashboard-welcome">
         <ShieldCheck size={32} />
+
         <div>
           <h2>Centre de validation</h2>
+
           <p>
-            Les demandes doivent être examinées avant
-            l'activation des comptes vendeurs.
+            Chaque dossier doit être examiné avant
+            l'activation du compte vendeur.
           </p>
         </div>
       </section>
 
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      <section className="dashboard-card">
+        <div className="dashboard-header">
+          <div>
+            <h2>Demandes en attente</h2>
+            <p>
+              <Clock size={15} />
+              {' '}{requests.length} demande(s) à examiner
+            </p>
+          </div>
+
+          <UserCheck size={25} />
+        </div>
+      </section>
+
+      {error && (
+        <div className="dashboard-card" role="alert">
+          <AlertCircle size={19} />
+          <p>{error}</p>
+        </div>
+      )}
+
+      {message && (
+        <div className="dashboard-card" role="status">
+          <Check size={19} />
+          <p>{message}</p>
+        </div>
+      )}
 
       {loading ? (
-        <p>Chargement des demandes...</p>
+        <section className="dashboard-card">
+          <RefreshCw size={22} />
+          <p>Chargement des demandes...</p>
+        </section>
       ) : requests.length === 0 ? (
         <section className="dashboard-card">
-          <p>Aucune demande en attente actuellement.</p>
+          <ShieldCheck size={30} />
+          <h2>Aucune demande en attente</h2>
+          <p>
+            Les nouvelles demandes des vendeurs apparaîtront ici.
+          </p>
         </section>
       ) : (
         <section className="dashboard-grid">
+
           {requests.map((request) => (
-            <article className="dashboard-card" key={request.id}>
-              <h3>{request.full_name}</h3>
+            <article
+              className="dashboard-card"
+              key={request.id}
+            >
+              <div>
+                <span className="dashboard-tag">
+                  DOSSIER VENDEUR
+                </span>
+
+                <h3>{request.full_name || 'Nom non renseigné'}</h3>
+              </div>
 
               <p>
-                <strong>Type de pièce :</strong> {request.id_type}
+                <strong>Type de pièce :</strong>{' '}
+                {request.id_type || 'Non renseigné'}
               </p>
 
               <p>
-                <strong>Numéro :</strong> {request.id_number}
+                <strong>Statut :</strong>{' '}
+                {request.status || 'En attente'}
               </p>
 
               <p>
-                <strong>Statut :</strong> {request.status}
+                <strong>Numéro de pièce :</strong>{' '}
+                Donnée protégée
               </p>
-
-              <button
-                className="dashboard-button"
-                onClick={() => openDocument(request.id_photo_path)}
-              >
-                <Eye size={16} /> Voir la pièce
-              </button>
-
-              <button
-                className="dashboard-button"
-                onClick={() => openDocument(request.selfie_path)}
-              >
-                <Eye size={16} /> Voir le selfie
-              </button>
 
               <div className="dashboard-actions">
+
                 <button
+                  type="button"
                   className="dashboard-button"
-                  disabled={processing === request.id}
-                  onClick={() => handleReview(request, 'approved')}
+                  disabled={
+                    openingDocument === `identity-${request.id}`
+                  }
+                  onClick={() =>
+                    openDocument(
+                      request.id_photo_path,
+                      `identity-${request.id}`
+                    )
+                  }
                 >
-                  <Check size={16} /> Approuver
+                  <Eye size={16} />
+                  {openingDocument === `identity-${request.id}`
+                    ? 'Ouverture...'
+                    : 'Voir la pièce'}
                 </button>
 
                 <button
+                  type="button"
+                  className="dashboard-button"
+                  disabled={
+                    openingDocument === `selfie-${request.id}`
+                  }
+                  onClick={() =>
+                    openDocument(
+                      request.selfie_path,
+                      `selfie-${request.id}`
+                    )
+                  }
+                >
+                  <Eye size={16} />
+                  {openingDocument === `selfie-${request.id}`
+                    ? 'Ouverture...'
+                    : 'Voir le selfie'}
+                </button>
+
+              </div>
+
+              <div className="dashboard-actions">
+
+                <button
+                  type="button"
                   className="dashboard-button"
                   disabled={processing === request.id}
-                  onClick={() => handleReview(request, 'rejected')}
+                  onClick={() =>
+                    handleReview(request, 'approved')
+                  }
                 >
-                  <X size={16} /> Refuser
+                  <Check size={16} />
+                  Approuver
                 </button>
+
+                <button
+                  type="button"
+                  className="dashboard-button"
+                  disabled={processing === request.id}
+                  onClick={() =>
+                    handleReview(request, 'rejected')
+                  }
+                >
+                  <X size={16} />
+                  Refuser
+                </button>
+
               </div>
             </article>
           ))}
+
         </section>
       )}
+
     </main>
   );
 }
