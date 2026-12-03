@@ -7,7 +7,7 @@ import {
   GraduationCap, BookOpen, KeyRound, Palette, MessageCircle,
   Sparkles, Search, Send, ArrowUpRight, ChevronRight,
   Globe2, Zap, Headphones, CreditCard, ShoppingCart,
-  LogOut, Home, RefreshCw
+  LogOut, Home, RefreshCw, LayoutDashboard
 } from 'lucide-react';
 
 import { supabase } from './lib/supabase.js';
@@ -116,7 +116,11 @@ function VisaCard({ card, onOrder }) {
         <strong style={{ color: card.accent }}>{card.theme}</strong>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
         <strong>{card.price.toLocaleString('fr-FR')} FCFA</strong>
         <button className="bci-button" onClick={() => onOrder(card)}>
           Commander
@@ -147,36 +151,53 @@ function App() {
     }
   ]);
 
+  const isFounder = currentRole === 'founder';
+  const isAdmin = ['admin', 'administrator'].includes(currentRole);
+  const hasAdminAccess = isFounder || isAdmin;
+
   const navigate = useCallback((destination) => {
     setPage(destination);
     setMobileMenu(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, []);
 
-  // Récupération du rôle confirmé par le serveur.
+  // Le rôle doit être confirmé par le serveur.
   const getAccountRole = useCallback(async (session) => {
-    if (!session?.access_token) return 'customer';
-
-    if (API_URL) {
-      try {
-        const response = await fetch(`${API_URL}/api/me`, {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          return data.role || data.user?.role || 'customer';
-        }
-      } catch (error) {
-        console.error('Erreur de récupération du rôle :', error);
-      }
+    if (!session?.access_token || !API_URL) {
+      return 'customer';
     }
 
-    const requestedRole = session.user?.user_metadata?.requested_role;
+    try {
+      const response = await fetch(`${API_URL}/api/me`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
 
-    return requestedRole === 'seller' ? 'seller' : 'customer';
+      if (!response.ok) {
+        return 'customer';
+      }
+
+      const data = await response.json();
+      const role = data.role || data.user?.role || 'customer';
+
+      const allowedRoles = [
+        'customer',
+        'seller',
+        'admin',
+        'administrator',
+        'founder'
+      ];
+
+      return allowedRoles.includes(role) ? role : 'customer';
+    } catch (error) {
+      console.error('Erreur de récupération du rôle :', error);
+      return 'customer';
+    }
   }, []);
 
   const refreshAccount = useCallback(async (session) => {
@@ -192,7 +213,7 @@ function App() {
     setCurrentRole(role);
   }, [getAccountRole]);
 
-  // RESTAURATION DE LA SESSION SUPABASE
+  // RESTAURATION DE SESSION
   useEffect(() => {
     let active = true;
 
@@ -208,7 +229,9 @@ function App() {
       } catch (error) {
         console.error('Erreur de session :', error);
       } finally {
-        if (active) setLoadingSession(false);
+        if (active) {
+          setLoadingSession(false);
+        }
       }
     }
 
@@ -225,7 +248,9 @@ function App() {
           setCurrentUser(session.user);
 
           Promise.resolve().then(() => {
-            if (active) refreshAccount(session);
+            if (active) {
+              refreshAccount(session);
+            }
           });
         }
       }
@@ -304,7 +329,7 @@ function App() {
     navigate('home');
   }
 
-  // AJOUT AU PANIER
+  // PANIER
   function addToCart(product) {
     if (!product?.id) {
       alert('Produit invalide.');
@@ -391,7 +416,7 @@ function App() {
     );
   }
 
-  // ASSISTANT YALA AI
+  // YALA AI
   function sendYalaMessage(event) {
     event?.preventDefault();
 
@@ -406,7 +431,7 @@ function App() {
     const q = question.toLowerCase();
 
     let answer =
-      'Merci pour votre message. Pour une demande particulière, contactez notre équipe Business Center International sur WhatsApp au +226 55 01 60 18.';
+      'Merci pour votre message. Pour une demande particulière, contactez notre équipe sur WhatsApp au +226 55 01 60 18.';
 
     if (q.includes('bonjour') || q.includes('salut')) {
       answer = 'Bonjour et bienvenue chez Business Center International ! Que souhaitez-vous découvrir ?';
@@ -415,7 +440,11 @@ function App() {
     } else if (q.includes('formation')) {
       answer = 'Vous pouvez retrouver nos formations dans la catégorie Formations de notre boutique.';
     } else if (q.includes('vendeur') || q.includes('vendre')) {
-      answer = 'Vous pouvez créer un compte vendeur, accéder à votre espace et proposer vos produits sur la plateforme.';
+      answer = 'Vous pouvez créer un compte vendeur, compléter votre vérification et proposer vos produits sur la plateforme.';
+    } else if (q.includes('administrateur') || q.includes('admin')) {
+      answer = 'L’espace administrateur est réservé aux comptes autorisés par Business Center International.';
+    } else if (q.includes('fondateur')) {
+      answer = 'L’espace Fondateur est un espace privé réservé au compte fondateur autorisé.';
     } else if (q.includes('commande') || q.includes('achat')) {
       answer = 'Vous pouvez consulter les produits, les ajouter au panier et contacter notre équipe pour les modalités de commande.';
     } else if (q.includes('logo') || q.includes('design')) {
@@ -451,6 +480,34 @@ function App() {
     navigate(destination);
   }
 
+  function openAdmin() {
+    if (!currentUser) {
+      navigate('connexion');
+      return;
+    }
+
+    if (!hasAdminAccess) {
+      alert('Cet espace est réservé aux administrateurs autorisés.');
+      return;
+    }
+
+    navigate('admin');
+  }
+
+  function openFounder() {
+    if (!currentUser) {
+      navigate('connexion');
+      return;
+    }
+
+    if (!isFounder) {
+      alert('Cet espace est réservé au fondateur.');
+      return;
+    }
+
+    navigate('fondateur');
+  }
+
   const cartCount = cart.reduce(
     (sum, item) => sum + item.quantity,
     0
@@ -460,16 +517,16 @@ function App() {
     item.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  // ÉCRAN DE CHARGEMENT
+  // CHARGEMENT
   if (loadingSession) {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center'
-        }}
-      >
+      <div style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        background: '#07111f',
+        color: 'white'
+      }}>
         <div style={{ textAlign: 'center' }}>
           <RefreshCw className="spin" size={32} />
           <p>Chargement de Business Center International...</p>
@@ -480,7 +537,7 @@ function App() {
 
   // ESPACE FONDATEUR
   if (page === 'fondateur') {
-    if (currentRole !== 'founder' || !currentUser) {
+    if (!currentUser || !isFounder) {
       return (
         <main className="bci-page">
           <h2>Accès réservé au fondateur</h2>
@@ -502,19 +559,58 @@ function App() {
           onLogout={handleLogout}
         />
 
-        <div className="bci-admin-link">
+        <main className="bci-page">
           <button onClick={() => navigate('admin-verifications')}>
             <ShieldCheck size={18} />
             Gérer les vérifications vendeurs
           </button>
-        </div>
+        </main>
+      </>
+    );
+  }
+
+  // ESPACE ADMINISTRATEUR
+  if (page === 'admin') {
+    if (!currentUser || !hasAdminAccess) {
+      return (
+        <main className="bci-page">
+          <h2>Accès administrateur non autorisé</h2>
+          <p>Ce tableau de bord est réservé aux comptes autorisés.</p>
+          <button onClick={() => navigate('home')}>
+            Retour à l'accueil
+          </button>
+        </main>
+      );
+    }
+
+    return (
+      <>
+        <Fondateur
+          onBack={() => navigate('home')}
+          onLogout={handleLogout}
+        />
+
+        <main className="bci-page">
+          <h2>Administration de la plateforme</h2>
+          <p>Gestion des vendeurs et contrôle de la marketplace.</p>
+
+          <button onClick={() => navigate('admin-verifications')}>
+            <ShieldCheck size={18} />
+            Vérifications des vendeurs
+          </button>
+
+          <button onClick={() => navigate('home')}>
+            <Home size={18} />
+            Retour à l'accueil
+          </button>
+        </main>
       </>
     );
   }
 
   // VÉRIFICATIONS VENDEURS
   if (page === 'admin-verifications') {
-    if (!currentUser || currentRole !== 'founder') {
+    if (!currentUser || !hasAdminAccess) {
       return (
         <main className="bci-page">
           <h2>Accès non autorisé</h2>
@@ -527,9 +623,10 @@ function App() {
 
     return (
       <main className="bci-page">
-        <button onClick={() => navigate('fondateur')}>
-          ← Retour fondateur
+        <button onClick={() => navigate(isFounder ? 'fondateur' : 'admin')}>
+          ← Retour au tableau de bord
         </button>
+
         <AdminVerifications />
       </main>
     );
@@ -587,7 +684,7 @@ function App() {
     );
   }
 
-  // BOUTIQUE GÉNÉRALE
+  // BOUTIQUE
   if (page === 'boutique') {
     return (
       <div className="bci-page">
@@ -603,7 +700,7 @@ function App() {
     );
   }
 
-  // FICHE PRODUIT
+  // PRODUIT
   if (page === 'produit') {
     return (
       <div className="bci-page">
@@ -641,9 +738,7 @@ function App() {
 
         <h1>Galerie des maquettes Visa</h1>
 
-        <p>
-          50 modèles graphiques disponibles de 500 à 2 500 FCFA.
-        </p>
+        <p>50 modèles graphiques disponibles de 500 à 2 500 FCFA.</p>
 
         <p>
           Ces modèles sont des maquettes graphiques et ne sont pas
@@ -663,7 +758,7 @@ function App() {
     );
   }
 
-  // PAGE CATÉGORIE
+  // CATÉGORIE
   if (page === 'category') {
     return (
       <main className="bci-page">
@@ -685,15 +780,16 @@ function App() {
     );
   }
 
-  // PAGE D'ACCUEIL
+  // ACCUEIL
   return (
     <div className="bci-app">
 
-      {/* NAVIGATION */}
       <header className="bci-header">
         <div
           className="bci-brand"
           onClick={() => navigate('home')}
+          role="button"
+          tabIndex={0}
         >
           <div className="bci-logo">BCI</div>
           <div>
@@ -716,7 +812,7 @@ function App() {
           </button>
 
           <button onClick={() => navigate('boutique')}>
-            <ShoppingBag size={17} /> Boutique générale
+            <ShoppingBag size={17} /> Boutique
           </button>
 
           <button onClick={() => navigate('visa')}>
@@ -727,30 +823,30 @@ function App() {
             <ShoppingCart size={17} /> Panier ({cartCount})
           </button>
 
+          <button onClick={() => requireLogin('client')}>
+            <User size={17} /> Espace client
+          </button>
+
+          <button onClick={() => requireLogin('vendeur')}>
+            <Store size={17} /> Espace vendeur
+          </button>
+
+          <button onClick={openAdmin}>
+            <LayoutDashboard size={17} /> Administrateur
+          </button>
+
+          <button onClick={openFounder}>
+            <Crown size={17} /> Fondateur
+          </button>
+
           {currentUser ? (
-            <>
-              <button onClick={() => navigate('client')}>
-                <User size={17} /> Espace client
-              </button>
-
-              <button onClick={() => navigate('vendeur')}>
-                <Store size={17} /> Espace vendeur
-              </button>
-
-              {currentRole === 'founder' && (
-                <button onClick={() => navigate('fondateur')}>
-                  <Crown size={17} /> Fondateur
-                </button>
-              )}
-
-              <button onClick={handleLogout}>
-                <LogOut size={17} /> Déconnexion
-              </button>
-            </>
+            <button onClick={handleLogout}>
+              <LogOut size={17} /> Déconnexion
+            </button>
           ) : (
             <>
               <button onClick={() => navigate('connexion')}>
-                <User size={17} /> Se connecter
+                Se connecter
               </button>
 
               <button onClick={() => navigate('inscription')}>
@@ -763,7 +859,6 @@ function App() {
 
       <main>
 
-        {/* HERO */}
         <section className="bci-hero">
           <div className="bci-hero-content">
             <span className="bci-kicker">
@@ -801,21 +896,17 @@ function App() {
           </div>
         </section>
 
-        {/* CATÉGORIES */}
         <section className="bci-section">
           <div className="bci-section-heading">
             <div>
               <span className="bci-kicker">DÉCOUVRIR</span>
               <h2>Nos catégories</h2>
-              <p>
-                Explorez les différentes offres de la plateforme.
-              </p>
+              <p>Explorez les différentes offres de la plateforme.</p>
             </div>
           </div>
 
           <div className="bci-search">
             <Search size={19} />
-
             <input
               type="search"
               placeholder="Rechercher une catégorie..."
@@ -846,7 +937,6 @@ function App() {
           </div>
         </section>
 
-        {/* MARKETPLACE */}
         <section className="bci-section bci-marketplace">
           <div>
             <span className="bci-kicker">MARKETPLACE</span>
@@ -867,14 +957,11 @@ function App() {
           <ShoppingBag size={70} />
         </section>
 
-        {/* MAQUETTES VISA */}
         <section className="bci-section">
           <span className="bci-kicker">BCI DESIGN</span>
           <h2>Nos maquettes Visa</h2>
 
-          <p>
-            Découvrez nos modèles graphiques professionnels.
-          </p>
+          <p>Découvrez nos modèles graphiques professionnels.</p>
 
           <button
             className="bci-button"
@@ -885,12 +972,13 @@ function App() {
           </button>
         </section>
 
-        {/* ESPACES UTILISATEURS */}
+        {/* LES ESPACES DE LA PLATEFORME */}
         <section className="bci-section">
-          <span className="bci-kicker">REJOIGNEZ-NOUS</span>
+          <span className="bci-kicker">VOTRE COMPTE</span>
           <h2>Choisissez votre espace</h2>
 
           <div className="bci-grid">
+
             <button
               className="bci-space-card"
               onClick={() => requireLogin('client')}
@@ -898,9 +986,7 @@ function App() {
               <User size={32} />
               <h3>Espace client</h3>
               <p>Consultez vos achats et vos commandes.</p>
-              <strong>
-                Se connecter <ArrowUpRight size={16} />
-              </strong>
+              <strong>Accéder à mon espace <ArrowUpRight size={16} /></strong>
             </button>
 
             <button
@@ -910,26 +996,32 @@ function App() {
               <Store size={32} />
               <h3>Espace vendeur</h3>
               <p>Gérez votre boutique et vos produits.</p>
-              <strong>
-                Se connecter <ArrowUpRight size={16} />
-              </strong>
+              <strong>Accéder à mon espace <ArrowUpRight size={16} /></strong>
             </button>
 
             <button
               className="bci-space-card"
-              onClick={() => navigate('connexion')}
+              onClick={openAdmin}
+            >
+              <LayoutDashboard size={32} />
+              <h3>Espace administrateur</h3>
+              <p>Supervisez les activités et les vérifications.</p>
+              <strong>Accès autorisé uniquement <ArrowUpRight size={16} /></strong>
+            </button>
+
+            <button
+              className="bci-space-card"
+              onClick={openFounder}
             >
               <Crown size={32} />
               <h3>Espace fondateur</h3>
-              <p>Accès réservé au compte fondateur autorisé.</p>
-              <strong>
-                Se connecter <ArrowUpRight size={16} />
-              </strong>
+              <p>Accédez au tableau de bord privé du fondateur.</p>
+              <strong>Accès fondateur <ArrowUpRight size={16} /></strong>
             </button>
+
           </div>
         </section>
 
-        {/* DEVENIR VENDEUR */}
         <section className="bci-section bci-join">
           <h2>Vous souhaitez vendre sur BCI ?</h2>
 
@@ -943,15 +1035,12 @@ function App() {
           </button>
         </section>
 
-        {/* SUPPORT */}
         <section className="bci-section bci-support">
           <Headphones size={35} />
 
           <div>
             <h2>Besoin d'aide ?</h2>
-            <p>
-              Notre équipe est disponible pour vous accompagner.
-            </p>
+            <p>Notre équipe est disponible pour vous accompagner.</p>
           </div>
 
           <button
@@ -965,13 +1054,10 @@ function App() {
 
       </main>
 
-      {/* FOOTER */}
       <footer className="bci-footer">
         <h3>BUSINESS CENTER INTERNATIONAL</h3>
 
-        <p>
-          Une plateforme pour acheter, vendre et entreprendre.
-        </p>
+        <p>Une plateforme pour acheter, vendre et entreprendre.</p>
 
         <div className="bci-footer-links">
           <button onClick={() => navigate('home')}>Accueil</button>
@@ -979,12 +1065,8 @@ function App() {
           <button onClick={() => navigate('panier')}>
             Panier ({cartCount})
           </button>
-          <button onClick={() => navigate('connexion')}>
-            Connexion
-          </button>
-          <button onClick={() => navigate('inscription')}>
-            Inscription
-          </button>
+          <button onClick={() => navigate('connexion')}>Connexion</button>
+          <button onClick={() => navigate('inscription')}>Inscription</button>
           <a href={CHARIOW} target="_blank" rel="noreferrer">
             Nos offres Chariow
           </a>
@@ -996,7 +1078,6 @@ function App() {
         </small>
       </footer>
 
-      {/* BOUTON YALA AI */}
       <button
         className="bci-yala-button"
         onClick={() => setChatOpen(!chatOpen)}
@@ -1006,7 +1087,6 @@ function App() {
         {!chatOpen && <span>YALA AI</span>}
       </button>
 
-      {/* FENÊTRE YALA AI */}
       {chatOpen && (
         <div className="bci-chat-window">
 
