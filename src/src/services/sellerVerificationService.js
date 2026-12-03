@@ -1,109 +1,502 @@
 
-import { supabase } from '../lib/supabase.js';
+import React, { useEffect, useState } from 'react';
+import {
+  ShieldCheck,
+  Upload,
+  Camera,
+  FileText,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Loader2,
+  RefreshCw,
+  Lock
+} from 'lucide-react';
 
-/**
- * Soumettre une demande de vérification vendeur.
- * La fonction Supabase sécurisée traite l'enregistrement.
- */
-export async function submitSellerVerification({
-  fullName,
-  idType,
-  idNumber,
-  idPhotoPath,
-  selfiePath,
-}) {
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+import { supabase } from '../../lib/supabase.js';
 
-  if (authError) throw authError;
-  if (!user) throw new Error('Vous devez être connecté.');
+import {
+  submitSellerVerification,
+  getSellerVerificationStatus
+} from '../../services/sellerVerificationService.js';
 
-  const { data, error } = await supabase.rpc(
-    'bci_submit_seller_verification',
-    {
-      p_full_name: fullName,
-      p_id_type: idType,
-      p_id_number: idNumber,
-      p_id_photo_path: idPhotoPath,
-      p_selfie_path: selfiePath,
+const BUCKET = 'bci-seller-documents';
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+export default function SellerVerification() {
+  const [fullName, setFullName] = useState('');
+  const [idType, setIdType] = useState('national_id');
+  const [idNumber, setIdNumber] = useState('');
+
+  const [idPhoto, setIdPhoto] = useState(null);
+  const [selfie, setSelfie] = useState(null);
+
+  const [verification, setVerification] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadVerification();
+  }, []);
+
+  async function loadVerification() {
+    try {
+      setLoading(true);
+      setError('');
+
+      const result = await getSellerVerificationStatus();
+      setVerification(result);
+    } catch (err) {
+      setError(
+        err.message || 'Impossible de charger votre statut.'
+      );
+    } finally {
+      setLoading(false);
     }
+  }
+
+  function validateFiles() {
+    if (!idPhoto || !selfie) {
+      throw new Error(
+        'Veuillez sélectionner votre pièce et votre selfie.'
+      );
+    }
+
+    for (const file of [idPhoto, selfie]) {
+      if (!file.type.startsWith('image/')) {
+        throw new Error('Veuillez sélectionner des images.');
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        throw new Error('Chaque image doit peser moins de 5 Mo.');
+      }
+
+      const extension = file.name.split('.').pop().toLowerCase();
+
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        throw new Error(
+          'Formats acceptés : JPG, JPEG, PNG et WEBP.'
+        );
+      }
+    }
+  }
+
+  async function uploadDocument(file, prefix) {
+    const {
+      data: { user },
+      error: authError
+    } = await supabase.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!user) {
+      throw new Error('Vous devez être connecté.');
+    }
+
+    const extension = file.name.split('.').pop().toLowerCase();
+
+    const path =
+      `${user.id}/${prefix}-${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET)
+      .upload(path, file, {
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    return path;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setMessage('');
+    setError('');
+
+    if (!fullName.trim() || !idNumber.trim()) {
+      setError('Veuillez remplir tous les champs obligatoires.');
+      return;
+    }
+
+    try {
+      validateFiles();
+
+      setUploading(true);
+
+      const idPhotoPath = await uploadDocument(
+        idPhoto,
+        'identity'
+      );
+
+      const selfiePath = await uploadDocument(
+        selfie,
+        'selfie'
+      );
+
+      await submitSellerVerification({
+        fullName: fullName.trim(),
+        idType,
+        idNumber: idNumber.trim(),
+        idPhotoPath,
+        selfiePath
+      });
+
+      setMessage(
+        'Votre demande de vérification a été envoyée avec succès.'
+      );
+
+      setIdPhoto(null);
+      setSelfie(null);
+      setIdNumber('');
+
+      await loadVerification();
+
+    } catch (err) {
+      setError(
+        err.message || 'Une erreur est survenue.'
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function getStatus() {
+    if (!verification) return null;
+
+    const statuses = {
+      pending: {
+        label: 'En attente',
+        description: 'Votre dossier est en cours d’examen.',
+        icon: Clock,
+        color: 'text-amber-400',
+        background: 'bg-amber-500/10'
+      },
+      approved: {
+        label: 'Approuvé',
+        description: 'Votre identité a été vérifiée.',
+        icon: CheckCircle,
+        color: 'text-green-400',
+        background: 'bg-green-500/10'
+      },
+      rejected: {
+        label: 'Rejeté',
+        description: 'Votre dossier nécessite une nouvelle vérification.',
+        icon: XCircle,
+        color: 'text-red-400',
+        background: 'bg-red-500/10'
+      }
+    };
+
+    return statuses[verification.status] || {
+      label: verification.status,
+      description: 'Statut de votre demande.',
+      icon: AlertCircle,
+      color: 'text-gray-400',
+      background: 'bg-gray-500/10'
+    };
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#080b14] flex items-center justify-center text-white">
+        <Loader2 className="animate-spin mr-3" />
+        Chargement de votre dossier...
+      </div>
+    );
+  }
+
+  const status = getStatus();
+  const StatusIcon = status?.icon;
+
+  return (
+    <div className="min-h-screen bg-[#080b14] text-white px-4 py-8">
+
+      <div className="max-w-3xl mx-auto">
+
+        <div className="text-center mb-8">
+
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 mb-4">
+            <ShieldCheck className="w-9 h-9 text-yellow-400" />
+          </div>
+
+          <h1 className="text-3xl font-bold">
+            Vérification du vendeur
+          </h1>
+
+          <p className="text-gray-400 mt-3">
+            Business Center International
+          </p>
+
+          <p className="text-sm text-gray-500 mt-2">
+            Vérifiez votre identité pour accéder aux fonctionnalités
+            de vente de notre marketplace.
+          </p>
+
+        </div>
+
+        {error && (
+          <div className="mb-5 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300">
+            <AlertCircle className="inline w-5 h-5 mr-2" />
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="mb-5 p-4 rounded-xl bg-green-500/10 border border-green-500/30 text-green-300">
+            <CheckCircle className="inline w-5 h-5 mr-2" />
+            {message}
+          </div>
+        )}
+
+        {status && (
+          <div className={`mb-6 p-5 rounded-2xl border border-white/10 ${status.background}`}>
+
+            <div className="flex items-center gap-3">
+
+              <StatusIcon className={`w-8 h-8 ${status.color}`} />
+
+              <div>
+                <h2 className={`font-bold text-lg ${status.color}`}>
+                  {status.label}
+                </h2>
+
+                <p className="text-gray-300 text-sm">
+                  {status.description}
+                </p>
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              onClick={loadVerification}
+              className="mt-4 flex items-center gap-2 text-sm text-gray-300 hover:text-yellow-400"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Actualiser le statut
+            </button>
+
+          </div>
+        )}
+
+        {verification?.status === 'approved' && (
+          <div className="p-6 rounded-2xl bg-green-500/10 border border-green-500/20 text-center">
+
+            <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
+
+            <h2 className="text-xl font-bold">
+              Félicitations !
+            </h2>
+
+            <p className="text-gray-300 mt-2">
+              Votre identité est vérifiée. Vous pouvez accéder
+              aux fonctionnalités vendeur autorisées par BCI.
+            </p>
+
+          </div>
+        )}
+
+        {verification?.status === 'pending' && (
+          <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+
+            <p className="text-gray-200">
+              Votre dossier a été transmis à l'administration.
+              Veuillez patienter pendant son examen.
+            </p>
+
+          </div>
+        )}
+
+        {verification?.status !== 'approved' &&
+          verification?.status !== 'pending' && (
+
+          <form
+            onSubmit={handleSubmit}
+            className="bg-[#111827] border border-white/10 rounded-2xl p-5 md:p-8 space-y-6"
+          >
+
+            <div>
+              <h2 className="text-xl font-bold mb-2">
+                Informations personnelles
+              </h2>
+
+              <p className="text-sm text-gray-400">
+                Utilisez des informations correspondant à votre pièce
+                d'identité.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm mb-2 text-gray-300">
+                Nom complet *
+              </label>
+
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Votre nom complet"
+                required
+                className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm mb-2 text-gray-300">
+                Type de pièce d'identité *
+              </label>
+
+              <select
+                value={idType}
+                onChange={(e) => setIdType(e.target.value)}
+                className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
+              >
+                <option value="national_id">
+                  Carte nationale d'identité
+                </option>
+
+                <option value="passport">
+                  Passeport
+                </option>
+
+                <option value="driver_license">
+                  Permis de conduire
+                </option>
+
+                <option value="other">
+                  Autre document accepté
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm mb-2 text-gray-300">
+                Numéro de la pièce *
+              </label>
+
+              <input
+                type="text"
+                value={idNumber}
+                onChange={(e) => setIdNumber(e.target.value)}
+                placeholder="Numéro du document"
+                required
+                className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm mb-2 text-gray-300">
+                <FileText className="inline w-4 h-4 mr-2 text-yellow-400" />
+                Photo de votre pièce d'identité *
+              </label>
+
+              <label className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed border-white/20 bg-[#080b14] cursor-pointer hover:border-yellow-500">
+
+                <Upload className="w-8 h-8 text-yellow-400 mb-2" />
+
+                <span className="text-sm text-gray-300 text-center">
+                  {idPhoto
+                    ? idPhoto.name
+                    : 'Sélectionner la photo de votre pièce'}
+                </span>
+
+                <span className="text-xs text-gray-500 mt-2">
+                  JPG, PNG ou WEBP - Maximum 5 Mo
+                </span>
+
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setIdPhoto(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-sm mb-2 text-gray-300">
+                <Camera className="inline w-4 h-4 mr-2 text-yellow-400" />
+                Votre selfie *
+              </label>
+
+              <label className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed border-white/20 bg-[#080b14] cursor-pointer hover:border-yellow-500">
+
+                <Camera className="w-8 h-8 text-yellow-400 mb-2" />
+
+                <span className="text-sm text-gray-300 text-center">
+                  {selfie
+                    ? selfie.name
+                    : 'Sélectionner une photo de votre visage'}
+                </span>
+
+                <span className="text-xs text-gray-500 mt-2">
+                  Photo claire et récente - Maximum 5 Mo
+                </span>
+
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="user"
+                  onChange={(e) => setSelfie(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+
+              </label>
+            </div>
+
+            <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+
+              <Lock className="inline w-5 h-5 text-blue-400 mr-2" />
+
+              <span className="text-sm text-gray-300">
+                Vos documents sont confidentiels. Ils doivent être
+                conservés dans le stockage privé de BCI et accessibles
+                uniquement aux personnes autorisées.
+              </span>
+
+            </div>
+
+            <button
+              type="submit"
+              disabled={uploading}
+              className="w-full py-4 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-600 text-black font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Envoi en cours...
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-5 h-5" />
+                  Soumettre ma vérification
+                </>
+              )}
+
+            </button>
+
+            <p className="text-xs text-center text-gray-500">
+              En soumettant ce formulaire, vous autorisez BCI à
+              examiner les documents transmis pour vérifier votre identité.
+            </p>
+
+          </form>
+        )}
+
+        <div className="text-center mt-8 text-xs text-gray-500">
+          © Business Center International - Sécurité des vendeurs
+        </div>
+
+      </div>
+    </div>
   );
-
-  if (error) throw error;
-  return data;
-}
-
-/**
- * Récupérer le statut de vérification du vendeur connecté.
- */
-export async function getSellerVerificationStatus() {
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError) throw authError;
-  if (!user) throw new Error('Vous devez être connecté.');
-
-  const { data, error } = await supabase
-    .from('bci_seller_verifications')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1);
-
-  if (error) throw error;
-
-  return data?.[0] ?? null;
-}
-
-/**
- * Lister les demandes en attente.
- * Réservé aux administrateurs autorisés par les politiques RLS.
- */
-export async function listPendingVerifications() {
-  const { data, error } = await supabase
-    .from('bci_seller_verifications')
-    .select('*')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true });
-
-  if (error) throw error;
-  return data ?? [];
-}
-
-/**
- * Examiner une demande de vérification.
- * L'accès doit être limité aux administrateurs autorisés.
- */
-export async function reviewSellerVerification(
-  verificationId,
-  status,
-  reviewerId
-) {
-  const allowedStatuses = ['approved', 'rejected'];
-
-  if (!allowedStatuses.includes(status)) {
-    throw new Error('Statut de vérification invalide.');
-  }
-
-  if (!verificationId || !reviewerId) {
-    throw new Error('Informations de validation manquantes.');
-  }
-
-  const { data, error } = await supabase
-    .from('bci_seller_verifications')
-    .update({
-      status,
-      reviewed_by: reviewerId,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', verificationId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
 }
