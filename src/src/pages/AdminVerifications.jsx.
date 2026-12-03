@@ -9,10 +9,9 @@ import {
   Eye,
   AlertCircle,
   Clock,
-  UserCheck
+  UserCheck,
+  Loader2
 } from 'lucide-react';
-
-import { supabase } from '../lib/supabase.js';
 
 import {
   listPendingVerifications,
@@ -72,24 +71,9 @@ export default function AdminVerifications() {
     setMessage('');
 
     try {
-      const {
-        data: { user },
-        error: authError
-      } = await supabase.auth.getUser();
-
-      if (authError) throw authError;
-
-      if (!user) {
-        throw new Error('Vous devez être connecté.');
-      }
-
-      // Le service et Supabase doivent vérifier
-      // le rôle réel de l'administrateur.
-      await reviewSellerVerification(
-        request.id,
-        status,
-        user.id
-      );
+      // L'autorisation founder/admin doit être vérifiée
+      // directement par la fonction SQL dans Supabase.
+      await reviewSellerVerification(request.id, status);
 
       setMessage(
         status === 'approved'
@@ -109,7 +93,7 @@ export default function AdminVerifications() {
 
   async function openDocument(path, documentType) {
     if (!path) {
-      setError('Chemin du document introuvable.');
+      setError('Document introuvable dans ce dossier.');
       return;
     }
 
@@ -119,21 +103,23 @@ export default function AdminVerifications() {
     setError('');
     setMessage('');
 
+    // Ouvrir la fenêtre immédiatement pour limiter
+    // le blocage des fenêtres par le navigateur mobile.
+    const newWindow = window.open('', '_blank');
+
     try {
       const url = await getSellerDocumentUrl(path);
 
-      const opened = window.open(
-        url,
-        '_blank',
-        'noopener,noreferrer'
-      );
-
-      if (!opened) {
+      if (newWindow) {
+        newWindow.location.href = url;
+      } else {
         setMessage(
-          'Le navigateur a bloqué la fenêtre. Autorise les fenêtres temporaires pour consulter le document.'
+          'Le navigateur a bloqué la fenêtre. Autorise les fenêtres temporaires.'
         );
       }
     } catch (err) {
+      if (newWindow) newWindow.close();
+
       setError(
         err?.message || 'Impossible d’ouvrir le document.'
       );
@@ -212,7 +198,7 @@ export default function AdminVerifications() {
 
       {loading ? (
         <section className="dashboard-card">
-          <RefreshCw size={22} />
+          <Loader2 size={22} />
           <p>Chargement des demandes...</p>
         </section>
       ) : requests.length === 0 ? (
@@ -228,11 +214,9 @@ export default function AdminVerifications() {
 
           {requests.map((request) => {
             const identityPath =
-              request.id_photo_path ||
               request.identity_document_path;
 
             const selfiePath =
-              request.selfie_path ||
               request.seller_photo_path;
 
             return (
@@ -251,18 +235,23 @@ export default function AdminVerifications() {
                 </div>
 
                 <p>
-                  <strong>Type de pièce :</strong>{' '}
-                  {request.id_type || 'Non renseigné'}
+                  <strong>Téléphone :</strong>{' '}
+                  {request.phone || 'Non renseigné'}
+                </p>
+
+                <p>
+                  <strong>Email :</strong>{' '}
+                  {request.email || 'Non renseigné'}
+                </p>
+
+                <p>
+                  <strong>Adresse :</strong>{' '}
+                  {request.address || 'Non renseignée'}
                 </p>
 
                 <p>
                   <strong>Statut :</strong>{' '}
                   {request.status || 'En attente'}
-                </p>
-
-                <p>
-                  <strong>Numéro de pièce :</strong>{' '}
-                  Donnée protégée
                 </p>
 
                 <div className="dashboard-actions">
@@ -278,7 +267,9 @@ export default function AdminVerifications() {
                       )
                     }
                   >
-                    <Eye size={16} />
+                    {openingDocument === `identity-${request.id}`
+                      ? <Loader2 size={16} />
+                      : <Eye size={16} />}
                     Voir la pièce
                   </button>
 
@@ -293,7 +284,9 @@ export default function AdminVerifications() {
                       )
                     }
                   >
-                    <Eye size={16} />
+                    {openingDocument === `selfie-${request.id}`
+                      ? <Loader2 size={16} />
+                      : <Eye size={16} />}
                     Voir le selfie
                   </button>
 
@@ -309,10 +302,10 @@ export default function AdminVerifications() {
                       handleReview(request, 'approved')
                     }
                   >
-                    <Check size={16} />
                     {processing === request.id
-                      ? 'Traitement...'
-                      : 'Approuver'}
+                      ? <Loader2 size={16} />
+                      : <Check size={16} />}
+                    Approuver
                   </button>
 
                   <button
@@ -323,10 +316,10 @@ export default function AdminVerifications() {
                       handleReview(request, 'rejected')
                     }
                   >
-                    <X size={16} />
                     {processing === request.id
-                      ? 'Traitement...'
-                      : 'Refuser'}
+                      ? <Loader2 size={16} />
+                      : <X size={16} />}
+                    Refuser
                   </button>
 
                 </div>
