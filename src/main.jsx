@@ -863,6 +863,276 @@ function App() {
           </div>
 
           <form className="bci-chat-form" onSubmit={sendYalaMessage}>
+        <section className="bci-hero">
+          <div className="bci-hero-content">
+            <span className="bci-eyebrow">
+              <Globe2 size={16} /> VOTRE MARCHÉ NUMÉRIQUE INTERNATIONAL
+            </span>
+
+            <h1>
+              Le commerce numérique
+              <span> sans frontières.</span>
+            </h1>
+
+            <p>
+              Découvrez des produits numériques, des formations,
+              des créations graphiques et des opportunités pour
+              développer votre activité.
+            </p>
+
+            <div className="bci-hero-actions">
+              <button
+                className="bci-button"
+                onClick={() => navigate('boutique')}
+              >
+                Découvrir la boutique <ArrowUpRight size={18} />
+              </button>
+
+              <button
+                className="bci-button bci-button-outline"
+                onClick={() => navigate('inscription')}
+              >
+                Devenir vendeur
+              </button>
+            </div>
+
+            <div className="bci-hero-features">
+              <span><ShieldCheck size={17} /> Espace sécurisé</span>
+              <span><Zap size={17} /> Marketplace</span>
+              <span><Headphones size={17} /> Assistance</span>
+            </div>
+          </div>
+
+          <div className="bci-hero-visual">
+            <div className="bci-hero-card">
+              <Crown size={40} />
+              <h2>Business Center</h2>
+              <p>International Marketplace</p>
+              <strong>ACHETEZ · VENDEZ · DÉVELOPPEZ</strong>
+            </div>
+          </div>
+        </section>
+
+        {/* CATÉGORIES */}
+        <section className="bci-section">
+          <div className="bci-section-heading">
+            <span className="bci-eyebrow">EXPLOREZ NOS OFFRES</span>
+            <h2>Nos catégories</h2>
+            <p>Trouvez les ressources adaptées à vos projets.</p>
+          </div>
+
+          <div className="bci-search">
+            <Search size={19} />
+            <input
+              type="search"
+              placeholder="Rechercher une catégorie..."
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+          </div>
+
+          <div className="bci-category-grid">
+            {filteredCategories.map(item => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  className="bci-category-card"
+                  key={item.id}
+                  onClick={() => openCategory(item)}
+                >
+                  <Icon size={30} />
+                  <h3>{item.name}</h3>
+                  <p>{item.description}</p>
+                  <span>Découvrir <ChevronRight size={16} /></span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* BOUTIQUE */}
+        <section className="bci-section bci-shop-section">
+          <div className="bci-section-heading">
+            <span className="bci-eyebrow">NOTRE MARKETPLACE</span>
+            <h2>Découvrez la boutique</h2>
+            <p>
+              Parcourez les produits proposés sur Business Center International.
+            </p>
+          </div>
+
+          <button
+            className="bci-button"
+            onClick={() => navigate('boutique')}
+          >
+            <ShoppingBag size={18} />
+            Accéder à la boutique générale
+          </button>
+        </section>
+
+        {/* MAQUETTES VISA */}
+        <section className="bci-section">
+          <div className="bci-section-heading">
+            <span className="bci-eyebrow">BCI DESIGN</span>
+            <h2>Nos maquettes Visa</h2>
+            <p>Découvrez nos modèles graphiques professionnels.</p>
+          </div>
+
+          <button
+            className="bci-button"
+            onClick={() => navigate('visa')}
+          >
+            Voir les 50 modèles <CreditCard size={18} />
+          </button>
+        </section>
+
+        {/* ESPACES UTILISATEURS */}
+        <section className="bci-section">
+          <div className="bci-section-heading">
+            <span className="bci-eyebrow">REJOIGNEZ-NOUS</span>
+            <h2>Votre espace Business Center</h2>
+          </div>
+
+          <div className="bci-category-grid">
+            <button
+              className="bci-category-card"
+              onClick={() => requireLogin('client')}
+            >
+              <User size={30} />
+              <h3>Espace client</h3>
+              <p>Accédez à votre compte et à vos achats.</p>
+              <span>Accéder <ChevronRight size={16} /></span>
+            </button>
+
+            <button
+              className="bci-category-card"
+              onClick={() => requireLogin('vendeur')}
+            >
+              <Store size={30} />
+              <h3>Espace vendeur</h3>
+              <p>Gérez votre boutique et vos produits.</p>
+              <span>Accéder <ChevronRight size={16} /></span>
+            </button>
+
+            <button
+              className="bci-category-card"
+              onClick={() => navigate('inscription')}
+            >
+              <Crown size={30} />
+              <h3>Créer un compte</h3>
+              <p>Rejoignez notre marketplace internationale.</p>
+              <span>S'inscrire <ChevronRight size={16} /></span>
+            </button>
+          </div>
+        </section>
+
+        {/* SUPPORT */}
+        <section className="bci-section bci-support">
+          <MessageCircle size={34} />
+          <h2>Besoin d'assistance ?</h2>
+          <p>
+            Notre équipe est disponible pour répondre à vos questions.
+          </p>
+
+          <a
+            className="bci-button"
+            href={`https://wa.me/${WHATSAPP}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Contacter notre équipe
+          </a>
+        </section>
+      </main>
+
+      {/* FOOTER */}
+      <footer className="bci-footer">
+        <div>
+          <h3>BUSINESS CENTER INTERNATIONAL</h3>
+          <p>
+            Une plateforme numérique dédiée aux entrepreneurs,
+            aux créateurs et aux vendeurs.
+          </p>
+        </div>
+
+        <div className="bci-footer-links">
+          <button onClick={() => navigate('home')}>Accueil</button>
+          <button onClick={() => navigate('boutique')}>Boutique</button>
+          <button onClick={() => navigate('panier')}>
+            Panier ({cartCount})
+          </button>
+          <a href={CHARIOW} target="_blank" rel="noreferrer">
+            Paiement
+          </a>
+        </div>
+
+        <p>© {new Date().getFullYear()} Business Center International.</p>
+      </footer>
+
+      {/* BOUTON YALA AI */}
+      <button
+        className="bci-chat-toggle"
+        onClick={() => setChatOpen(!chatOpen)}
+        aria-label="Ouvrir YALA AI"
+      >
+        {chatOpen ? <X size={24} /> : <MessageCircle size={24} />}
+      </button>
+
+      {/* FENÊTRE YALA AI */}
+      {chatOpen && (
+        <div className="bci-chat-window">
+          <div className="bci-chat-header">
+            <div>
+              <strong><Sparkles size={17} /> YALA AI</strong>
+              <small>Assistant Business Center</small>
+            </div>
+
+            <button onClick={() => setChatOpen(false)}>
+              <X size={20} />
+            </button>
+          </div>
+
+          <div className="bci-chat-messages">
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                className={
+                  message.from === 'user'
+                    ? 'bci-chat-message user'
+                    : 'bci-chat-message'
+                }
+              >
+                {message.text}
+              </div>
+            ))}
+          </div>
+
+          <form
+            className="bci-chat-form"
+            onSubmit={sendYalaMessage}
+          >
+            <input
+              value={draft}
+              onChange={event => setDraft(event.target.value)}
+              placeholder="Écrivez votre message..."
+            />
+
+            <button type="submit" aria-label="Envoyer">
+              <Send size={19} />
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
             <input
               value={draft}
               onChange={event => setDraft(event.target.value)}
