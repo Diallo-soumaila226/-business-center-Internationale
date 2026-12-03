@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+
 import {
   ShieldCheck,
   Upload,
@@ -14,15 +15,23 @@ import {
   Lock
 } from 'lucide-react';
 
-import { supabase } from '../../lib/supabase.js';
-
 import {
   submitSellerVerification,
   getSellerVerificationStatus
 } from '../../services/sellerVerificationService.js';
 
-const BUCKET = 'bci-seller-documents';
+import {
+  uploadIdentityDocument,
+  uploadSellerSelfie
+} from '../../services/storageService.js';
+
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp'
+];
 
 export default function SellerVerification() {
   const [fullName, setFullName] = useState('');
@@ -33,6 +42,7 @@ export default function SellerVerification() {
   const [selfie, setSelfie] = useState(null);
 
   const [verification, setVerification] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
@@ -49,7 +59,8 @@ export default function SellerVerification() {
       setError('');
 
       const result = await getSellerVerificationStatus();
-      setVerification(result);
+
+      setVerification(result || null);
     } catch (err) {
       setError(
         err.message || 'Impossible de charger votre statut.'
@@ -62,56 +73,23 @@ export default function SellerVerification() {
   function validateFiles() {
     if (!idPhoto || !selfie) {
       throw new Error(
-        'Veuillez sélectionner votre pièce et votre selfie.'
+        'Veuillez sélectionner votre pièce d’identité et votre selfie.'
       );
     }
 
     for (const file of [idPhoto, selfie]) {
-      if (!file.type.startsWith('image/')) {
-        throw new Error('Veuillez sélectionner des images.');
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        throw new Error(
+          'Formats acceptés : JPG, PNG ou WEBP.'
+        );
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        throw new Error('Chaque image doit peser moins de 5 Mo.');
-      }
-
-      const extension = file.name.split('.').pop().toLowerCase();
-
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
         throw new Error(
-          'Formats acceptés : JPG, JPEG, PNG et WEBP.'
+          'Chaque image doit peser au maximum 5 Mo.'
         );
       }
     }
-  }
-
-  async function uploadDocument(file, prefix) {
-    const {
-      data: { user },
-      error: authError
-    } = await supabase.auth.getUser();
-
-    if (authError) throw authError;
-
-    if (!user) {
-      throw new Error('Vous devez être connecté.');
-    }
-
-    const extension = file.name.split('.').pop().toLowerCase();
-
-    const path =
-      `${user.id}/${prefix}-${crypto.randomUUID()}.${extension}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, file, {
-        upsert: false,
-        contentType: file.type
-      });
-
-    if (uploadError) throw uploadError;
-
-    return path;
   }
 
   async function handleSubmit(event) {
@@ -121,7 +99,9 @@ export default function SellerVerification() {
     setError('');
 
     if (!fullName.trim() || !idNumber.trim()) {
-      setError('Veuillez remplir tous les champs obligatoires.');
+      setError(
+        'Veuillez remplir tous les champs obligatoires.'
+      );
       return;
     }
 
@@ -130,16 +110,13 @@ export default function SellerVerification() {
 
       setUploading(true);
 
-      const idPhotoPath = await uploadDocument(
-        idPhoto,
-        'identity'
-      );
+      // Téléversement de la pièce d'identité
+      const idPhotoPath = await uploadIdentityDocument(idPhoto);
 
-      const selfiePath = await uploadDocument(
-        selfie,
-        'selfie'
-      );
+      // Téléversement du selfie
+      const selfiePath = await uploadSellerSelfie(selfie);
 
+      // Enregistrement de la demande dans Supabase
       await submitSellerVerification({
         fullName: fullName.trim(),
         idType,
@@ -156,11 +133,12 @@ export default function SellerVerification() {
       setSelfie(null);
       setIdNumber('');
 
+      // Actualiser le statut
       await loadVerification();
 
     } catch (err) {
       setError(
-        err.message || 'Une erreur est survenue.'
+        err.message || 'Une erreur est survenue pendant l’envoi.'
       );
     } finally {
       setUploading(false);
@@ -178,6 +156,7 @@ export default function SellerVerification() {
         color: 'text-amber-400',
         background: 'bg-amber-500/10'
       },
+
       approved: {
         label: 'Approuvé',
         description: 'Votre identité a été vérifiée.',
@@ -185,9 +164,11 @@ export default function SellerVerification() {
         color: 'text-green-400',
         background: 'bg-green-500/10'
       },
+
       rejected: {
         label: 'Rejeté',
-        description: 'Votre dossier nécessite une nouvelle vérification.',
+        description:
+          'Votre dossier nécessite une nouvelle vérification.',
         icon: XCircle,
         color: 'text-red-400',
         background: 'bg-red-500/10'
@@ -195,7 +176,7 @@ export default function SellerVerification() {
     };
 
     return statuses[verification.status] || {
-      label: verification.status,
+      label: verification.status || 'Inconnu',
       description: 'Statut de votre demande.',
       icon: AlertCircle,
       color: 'text-gray-400',
@@ -215,11 +196,15 @@ export default function SellerVerification() {
   const status = getStatus();
   const StatusIcon = status?.icon;
 
+  const isPending = verification?.status === 'pending';
+  const isApproved = verification?.status === 'approved';
+
   return (
     <div className="min-h-screen bg-[#080b14] text-white px-4 py-8">
 
       <div className="max-w-3xl mx-auto">
 
+        {/* En-tête */}
         <div className="text-center mb-8">
 
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 mb-4">
@@ -241,6 +226,7 @@ export default function SellerVerification() {
 
         </div>
 
+        {/* Messages */}
         {error && (
           <div className="mb-5 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300">
             <AlertCircle className="inline w-5 h-5 mr-2" />
@@ -255,6 +241,7 @@ export default function SellerVerification() {
           </div>
         )}
 
+        {/* Statut de vérification */}
         {status && (
           <div className={`mb-6 p-5 rounded-2xl border border-white/10 ${status.background}`}>
 
@@ -277,7 +264,8 @@ export default function SellerVerification() {
             <button
               type="button"
               onClick={loadVerification}
-              className="mt-4 flex items-center gap-2 text-sm text-gray-300 hover:text-yellow-400"
+              disabled={loading}
+              className="mt-4 flex items-center gap-2 text-sm text-gray-300 hover:text-yellow-400 disabled:opacity-50"
             >
               <RefreshCw className="w-4 h-4" />
               Actualiser le statut
@@ -286,7 +274,8 @@ export default function SellerVerification() {
           </div>
         )}
 
-        {verification?.status === 'approved' && (
+        {/* Dossier approuvé */}
+        {isApproved && (
           <div className="p-6 rounded-2xl bg-green-500/10 border border-green-500/20 text-center">
 
             <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
@@ -303,19 +292,20 @@ export default function SellerVerification() {
           </div>
         )}
 
-        {verification?.status === 'pending' && (
+        {/* Dossier en attente */}
+        {isPending && (
           <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
 
             <p className="text-gray-200">
-              Votre dossier a été transmis à l'administration.
+              Votre dossier a été transmis à l’administration.
               Veuillez patienter pendant son examen.
             </p>
 
           </div>
         )}
 
-        {verification?.status !== 'approved' &&
-          verification?.status !== 'pending' && (
+        {/* Formulaire : nouveau dossier ou dossier rejeté */}
+        {!isApproved && !isPending && (
 
           <form
             onSubmit={handleSubmit}
@@ -328,11 +318,12 @@ export default function SellerVerification() {
               </h2>
 
               <p className="text-sm text-gray-400">
-                Utilisez des informations correspondant à votre pièce
-                d'identité.
+                Utilisez des informations correspondant à votre
+                pièce d’identité.
               </p>
             </div>
 
+            {/* Nom complet */}
             <div>
               <label className="block text-sm mb-2 text-gray-300">
                 Nom complet *
@@ -344,22 +335,26 @@ export default function SellerVerification() {
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Votre nom complet"
                 required
+                disabled={uploading}
+                autoComplete="name"
                 className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
               />
             </div>
 
+            {/* Type de pièce */}
             <div>
               <label className="block text-sm mb-2 text-gray-300">
-                Type de pièce d'identité *
+                Type de pièce d’identité *
               </label>
 
               <select
                 value={idType}
                 onChange={(e) => setIdType(e.target.value)}
+                disabled={uploading}
                 className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
               >
                 <option value="national_id">
-                  Carte nationale d'identité
+                  Carte nationale d’identité
                 </option>
 
                 <option value="passport">
@@ -376,6 +371,7 @@ export default function SellerVerification() {
               </select>
             </div>
 
+            {/* Numéro de pièce */}
             <div>
               <label className="block text-sm mb-2 text-gray-300">
                 Numéro de la pièce *
@@ -387,14 +383,17 @@ export default function SellerVerification() {
                 onChange={(e) => setIdNumber(e.target.value)}
                 placeholder="Numéro du document"
                 required
+                disabled={uploading}
+                autoComplete="off"
                 className="w-full p-3 rounded-xl bg-[#080b14] border border-white/10 outline-none focus:border-yellow-500"
               />
             </div>
 
+            {/* Photo de la pièce */}
             <div>
               <label className="block text-sm mb-2 text-gray-300">
                 <FileText className="inline w-4 h-4 mr-2 text-yellow-400" />
-                Photo de votre pièce d'identité *
+                Photo de votre pièce d’identité *
               </label>
 
               <label className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed border-white/20 bg-[#080b14] cursor-pointer hover:border-yellow-500">
@@ -414,13 +413,17 @@ export default function SellerVerification() {
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setIdPhoto(e.target.files?.[0] || null)}
+                  disabled={uploading}
+                  onChange={(e) =>
+                    setIdPhoto(e.target.files?.[0] || null)
+                  }
                   className="hidden"
                 />
 
               </label>
             </div>
 
+            {/* Selfie */}
             <div>
               <label className="block text-sm mb-2 text-gray-300">
                 <Camera className="inline w-4 h-4 mr-2 text-yellow-400" />
@@ -445,13 +448,17 @@ export default function SellerVerification() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   capture="user"
-                  onChange={(e) => setSelfie(e.target.files?.[0] || null)}
+                  disabled={uploading}
+                  onChange={(e) =>
+                    setSelfie(e.target.files?.[0] || null)
+                  }
                   className="hidden"
                 />
 
               </label>
             </div>
 
+            {/* Confidentialité */}
             <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
 
               <Lock className="inline w-5 h-5 text-blue-400 mr-2" />
@@ -464,6 +471,7 @@ export default function SellerVerification() {
 
             </div>
 
+            {/* Bouton d'envoi */}
             <button
               type="submit"
               disabled={uploading}
@@ -486,12 +494,15 @@ export default function SellerVerification() {
 
             <p className="text-xs text-center text-gray-500">
               En soumettant ce formulaire, vous autorisez BCI à
-              examiner les documents transmis pour vérifier votre identité.
+              examiner les documents transmis pour vérifier votre
+              identité. Consultez également la politique de
+              confidentialité de la plateforme.
             </p>
 
           </form>
         )}
 
+        {/* Pied de page */}
         <div className="text-center mt-8 text-xs text-gray-500">
           © Business Center International - Sécurité des vendeurs
         </div>
