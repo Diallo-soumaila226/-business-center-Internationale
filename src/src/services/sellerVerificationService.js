@@ -1,17 +1,21 @@
 
 import { supabase } from '../lib/supabase.js';
 
-// Table principale des vérifications
 const VERIFICATIONS_TABLE = 'bci_seller_verifications';
 
-// Envoyer une demande de vérification vendeur
+// ==========================================
+// 1. ENVOYER UNE DEMANDE DE VÉRIFICATION
+// ==========================================
+
 export async function submitSellerVerification({
   fullName,
   phone,
+  email,
   address,
   identityPath,
   photoPath
 }) {
+  // Vérifier la connexion
   const {
     data: { user },
     error: authError
@@ -23,27 +27,73 @@ export async function submitSellerVerification({
     throw new Error('Vous devez être connecté.');
   }
 
-  if (!fullName || !phone || !identityPath || !photoPath) {
-    throw new Error('Veuillez remplir les informations et fournir les deux documents.');
+  // Utiliser prioritairement l'e-mail du compte connecté
+  const accountEmail = user.email?.trim().toLowerCase();
+
+  if (!accountEmail) {
+    throw new Error(
+      'Aucune adresse e-mail associée à votre compte.'
+    );
   }
 
+  // Vérifier les informations obligatoires
+  if (
+    !fullName?.trim() ||
+    !phone?.trim() ||
+    !identityPath ||
+    !photoPath
+  ) {
+    throw new Error(
+      'Veuillez remplir votre nom, téléphone et fournir les deux documents.'
+    );
+  }
+
+  // Vérifier le format de l'e-mail
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailPattern.test(accountEmail)) {
+    throw new Error('Votre adresse e-mail est invalide.');
+  }
+
+  // Vérifier que les documents appartiennent
+  // au dossier de l'utilisateur connecté.
+  if (
+    !identityPath.startsWith(`${user.id}/`) ||
+    !photoPath.startsWith(`${user.id}/`)
+  ) {
+    throw new Error(
+      'Chemin des documents invalide pour ce compte.'
+    );
+  }
+
+  // Enregistrer la demande dans Supabase
   const { data, error } = await supabase.rpc(
     'bci_submit_seller_verification',
     {
       p_full_name: fullName.trim(),
       p_phone: phone.trim(),
+      p_email: accountEmail,
       p_address: address?.trim() || null,
       p_identity_path: identityPath,
       p_photo_path: photoPath
     }
   );
 
-  if (error) throw error;
+  if (error) {
+    console.error(
+      'Erreur envoi vérification vendeur :',
+      error
+    );
+    throw error;
+  }
 
   return data;
 }
 
-// Consulter le statut de sa demande
+// ==========================================
+// 2. CONSULTER LE STATUT DU VENDEUR
+// ==========================================
+
 export async function getSellerVerificationStatus() {
   const {
     data: { user },
@@ -69,7 +119,10 @@ export async function getSellerVerificationStatus() {
   return data;
 }
 
-// Charger les demandes en attente pour l'administration
+// ==========================================
+// 3. CHARGER LES DEMANDES EN ATTENTE
+// ==========================================
+
 export async function listPendingVerifications() {
   const { data, error } = await supabase
     .from(VERIFICATIONS_TABLE)
@@ -77,15 +130,25 @@ export async function listPendingVerifications() {
     .eq('status', 'pending')
     .order('created_at', { ascending: true });
 
-  if (error) throw error;
+  if (error) {
+    console.error(
+      'Erreur chargement des demandes :',
+      error
+    );
+    throw error;
+  }
 
   return data || [];
 }
 
-// Approuver ou refuser une demande
+// ==========================================
+// 4. APPROUVER OU REFUSER UN VENDEUR
+// ==========================================
+
 export async function reviewSellerVerification(
   verificationId,
-  status
+  status,
+  rejectionReason = null
 ) {
   if (!verificationId) {
     throw new Error('Identifiant de demande manquant.');
@@ -93,6 +156,15 @@ export async function reviewSellerVerification(
 
   if (!['approved', 'rejected'].includes(status)) {
     throw new Error('Décision invalide.');
+  }
+
+  if (
+    status === 'rejected' &&
+    !rejectionReason?.trim()
+  ) {
+    throw new Error(
+      'Veuillez préciser le motif du rejet.'
+    );
   }
 
   const {
@@ -106,8 +178,7 @@ export async function reviewSellerVerification(
     throw new Error('Vous devez être connecté.');
   }
 
-  // La fonction SQL doit vérifier le rôle founder/admin
-  // et effectuer la décision de manière sécurisée.
+  // La fonction SQL doit vérifier le rôle founder/admin.
   const { data, error } = await supabase.rpc(
     'bci_review_seller_verification',
     {
@@ -116,7 +187,13 @@ export async function reviewSellerVerification(
     }
   );
 
-  if (error) throw error;
+  if (error) {
+    console.error(
+      'Erreur décision vendeur :',
+      error
+    );
+    throw error;
+  }
 
   return data;
 }
