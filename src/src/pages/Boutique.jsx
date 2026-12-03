@@ -1,5 +1,10 @@
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
 
 import {
   ShoppingCart,
@@ -11,8 +16,9 @@ import {
   Filter,
   AlertCircle,
   Tag,
-  ArrowUpRight,
-  X
+  X,
+  CheckCircle,
+  Image as ImageIcon
 } from 'lucide-react';
 
 import { supabase } from '../lib/supabase.js';
@@ -33,12 +39,61 @@ const formatPrice = (price) => {
   return `${value.toLocaleString('fr-FR')} FCFA`;
 };
 
+function normalizeCategory(value) {
+  const category = String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (
+    category.includes('formation') ||
+    category.includes('cours')
+  ) {
+    return 'formations';
+  }
+
+  if (
+    category.includes('ebook') ||
+    category.includes('e-book') ||
+    category.includes('pdf') ||
+    category.includes('livre')
+  ) {
+    return 'ebooks';
+  }
+
+  if (
+    category.includes('licence') ||
+    category.includes('license') ||
+    category.includes('plr') ||
+    category.includes('mrr') ||
+    category.includes('rr')
+  ) {
+    return 'licences';
+  }
+
+  if (category.includes('logo')) {
+    return 'logos';
+  }
+
+  if (
+    category.includes('design') ||
+    category.includes('graphique')
+  ) {
+    return 'designs';
+  }
+
+  return 'autres';
+}
+
 function getCategoryLabel(category) {
-  const normalized = String(category || '').toLowerCase();
+  const normalized = normalizeCategory(category);
 
-  const found = CATEGORIES.find(item => item.id === normalized);
+  const found = CATEGORIES.find(
+    item => item.id === normalized
+  );
 
-  return found ? found.label : category || 'Autres produits';
+  return found ? found.label : 'Autres produits';
 }
 
 function ProductPlaceholder() {
@@ -57,8 +112,9 @@ function ProductPlaceholder() {
         background: 'linear-gradient(135deg, #172033, #090d17)'
       }}
     >
-      <Package size={45} />
-      <span style={{ fontSize: 12 }}>BCI MARKETPLACE</span>
+      <ImageIcon size={45} />
+      <strong>BCI MARKETPLACE</strong>
+      <span style={{ fontSize: 11 }}>Image du produit</span>
     </div>
   );
 }
@@ -69,24 +125,40 @@ function ProductCard({
   onAddToCart
 }) {
   const [imageError, setImageError] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
 
-  const imageUrl = product.image_url || product.image || '';
+  const imageUrl =
+    product.image_url ||
+    product.image ||
+    '';
 
-  const name = product.name || product.title || 'Produit sans nom';
+  const name =
+    product.name ||
+    product.title ||
+    'Produit sans nom';
 
-  const price = Number(product.price || product.prix || 0);
+  const price = Number(
+    product.price ?? product.prix ?? 0
+  );
 
   function handleAdd() {
-    if (adding) return;
-
-    setAdding(true);
-
-    try {
-      onAddToCart?.(product);
-    } finally {
-      setTimeout(() => setAdding(false), 500);
+    if (!product?.id) {
+      alert('Ce produit ne possède pas un identifiant valide.');
+      return;
     }
+
+    if (typeof onAddToCart !== 'function') {
+      alert('Le panier n’est pas connecté à la boutique.');
+      return;
+    }
+
+    onAddToCart(product);
+
+    setAdded(true);
+
+    window.setTimeout(() => {
+      setAdded(false);
+    }, 1200);
   }
 
   return (
@@ -102,6 +174,7 @@ function ProductCard({
         boxShadow: '0 8px 25px rgba(0,0,0,0.16)'
       }}
     >
+      {/* IMAGE */}
       <div
         style={{
           height: 190,
@@ -143,6 +216,7 @@ function ProductCard({
         </span>
       </div>
 
+      {/* INFORMATIONS PRODUIT */}
       <div
         style={{
           padding: 16,
@@ -191,6 +265,7 @@ function ProductCard({
           {formatPrice(price)}
         </div>
 
+        {/* BOUTONS */}
         <div
           style={{
             display: 'grid',
@@ -202,20 +277,7 @@ function ProductCard({
           <button
             type="button"
             onClick={() => onOpenProduct?.(product)}
-            style={{
-              border: '1px solid #d5a943',
-              color: '#e5bd59',
-              background: 'transparent',
-              borderRadius: 9,
-              padding: '11px 7px',
-              fontWeight: 700,
-              fontSize: 12,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 5,
-              cursor: 'pointer'
-            }}
+            style={detailsButtonStyle}
           >
             <Eye size={15} />
             Détails
@@ -224,25 +286,22 @@ function ProductCard({
           <button
             type="button"
             onClick={handleAdd}
-            disabled={adding}
             style={{
-              border: 'none',
-              color: '#101522',
-              background: '#d5a943',
-              borderRadius: 9,
-              padding: '11px 7px',
-              fontWeight: 800,
-              fontSize: 12,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 5,
-              cursor: 'pointer',
-              opacity: adding ? 0.7 : 1
+              ...addButtonStyle,
+              background: added ? '#37a66b' : '#d5a943'
             }}
           >
-            <ShoppingCart size={15} />
-            {adding ? 'Ajouté' : 'Ajouter'}
+            {added ? (
+              <>
+                <CheckCircle size={15} />
+                Ajouté
+              </>
+            ) : (
+              <>
+                <ShoppingCart size={15} />
+                Ajouter
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -258,17 +317,20 @@ export default function Boutique({
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
   const [search, setSearch] = useState('');
+
   const [selectedCategory, setSelectedCategory] = useState(
     initialCategory || 'all'
   );
+
   const [sortOrder, setSortOrder] = useState('recent');
 
   useEffect(() => {
     setSelectedCategory(initialCategory || 'all');
   }, [initialCategory]);
 
-  // RÉCUPÉRER LES PRODUITS ACTIFS DE SUPABASE
+  // CHARGEMENT DES PRODUITS
   const loadProducts = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -284,14 +346,19 @@ export default function Boutique({
         throw queryError;
       }
 
-      setProducts(data || []);
+      setProducts(Array.isArray(data) ? data : []);
+
     } catch (err) {
-      console.error('Erreur chargement boutique :', err);
+      console.error(
+        'Erreur de chargement des produits :',
+        err
+      );
 
       setError(
         err.message ||
-        'Impossible de charger les produits pour le moment.'
+        'Impossible de charger les produits.'
       );
+
     } finally {
       setLoading(false);
     }
@@ -301,27 +368,40 @@ export default function Boutique({
     loadProducts();
   }, [loadProducts]);
 
-  // FILTRER ET RECHERCHER LES PRODUITS
+  // ACTUALISATION AUTOMATIQUE SUPABASE
+  useEffect(() => {
+    const channel = supabase
+      .channel('bci-marketplace-products')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'bci_marketplace_products'
+        },
+        () => {
+          loadProducts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadProducts]);
+
+  // RECHERCHE ET FILTRAGE
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
     if (selectedCategory !== 'all') {
-      if (selectedCategory === 'autres') {
-        result = result.filter(product => {
-          const category = String(product.category || '').toLowerCase();
-
-          return !CATEGORIES.some(
-            item => item.id !== 'all' &&
-              item.id !== 'autres' &&
-              item.id === category
-          );
-        });
-      } else {
-        result = result.filter(product =>
-          String(product.category || '').toLowerCase() ===
-          selectedCategory.toLowerCase()
+      result = result.filter(product => {
+        const category = normalizeCategory(
+          product.category
         );
-      }
+
+        return category === selectedCategory;
+      });
     }
 
     const searchValue = search.trim().toLowerCase();
@@ -330,6 +410,7 @@ export default function Boutique({
       result = result.filter(product => {
         const searchableText = [
           product.name,
+          product.title,
           product.description,
           product.category,
           product.product_type
@@ -344,38 +425,65 @@ export default function Boutique({
 
     if (sortOrder === 'price-asc') {
       result.sort(
-        (a, b) => Number(a.price || 0) - Number(b.price || 0)
+        (a, b) =>
+          Number(a.price || 0) -
+          Number(b.price || 0)
       );
     }
 
     if (sortOrder === 'price-desc') {
       result.sort(
-        (a, b) => Number(b.price || 0) - Number(a.price || 0)
+        (a, b) =>
+          Number(b.price || 0) -
+          Number(a.price || 0)
       );
     }
 
     if (sortOrder === 'recent') {
       result.sort(
         (a, b) =>
-          new Date(b.created_at || 0) -
-          new Date(a.created_at || 0)
+          new Date(b.created_at || 0).getTime() -
+          new Date(a.created_at || 0).getTime()
       );
     }
 
     return result;
-  }, [products, selectedCategory, search, sortOrder]);
+  }, [
+    products,
+    selectedCategory,
+    search,
+    sortOrder
+  ]);
 
+  // NOMBRE DE PRODUITS PAR CATÉGORIE
   const categoryCounts = useMemo(() => {
     const counts = {};
 
     products.forEach(product => {
-      const key = String(product.category || 'autres').toLowerCase();
+      const category = normalizeCategory(
+        product.category
+      );
 
-      counts[key] = (counts[key] || 0) + 1;
+      counts[category] = (counts[category] || 0) + 1;
     });
 
     return counts;
   }, [products]);
+
+  // AJOUT AU PANIER
+  function handleAddToCart(product) {
+    if (!product || !product.id) {
+      alert('Produit invalide.');
+      return;
+    }
+
+    if (typeof onAddToCart !== 'function') {
+      alert('La fonction du panier est indisponible.');
+      return;
+    }
+
+    onAddToCart(product);
+  }
 
   return (
     <section
@@ -385,7 +493,7 @@ export default function Boutique({
         paddingBottom: 40
       }}
     >
-      {/* EN-TÊTE DE LA BOUTIQUE */}
+      {/* EN-TÊTE */}
       <div
         style={{
           padding: '28px 20px',
@@ -449,7 +557,7 @@ export default function Boutique({
         </div>
       </div>
 
-      {/* BARRE DE RECHERCHE */}
+      {/* RECHERCHE ET TRI */}
       <div
         style={{
           display: 'flex',
@@ -458,19 +566,7 @@ export default function Boutique({
           marginBottom: 22
         }}
       >
-        <div
-          style={{
-            flex: '1 1 240px',
-            minWidth: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '0 14px',
-            background: '#111827',
-            border: '1px solid #344054',
-            borderRadius: 12
-          }}
-        >
+        <div style={searchBoxStyle}>
           <Search size={19} color="#d5a943" />
 
           <input
@@ -478,16 +574,7 @@ export default function Boutique({
             value={search}
             onChange={event => setSearch(event.target.value)}
             placeholder="Rechercher un produit..."
-            style={{
-              width: '100%',
-              minWidth: 0,
-              padding: '14px 0',
-              color: '#fff',
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              fontSize: 14
-            }}
+            style={searchInputStyle}
           />
 
           {search && (
@@ -495,36 +582,20 @@ export default function Boutique({
               type="button"
               onClick={() => setSearch('')}
               style={clearButtonStyle}
+              aria-label="Effacer la recherche"
             >
               <X size={17} />
             </button>
           )}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '0 12px',
-            background: '#111827',
-            border: '1px solid #344054',
-            borderRadius: 12
-          }}
-        >
+        <div style={sortBoxStyle}>
           <Filter size={17} color="#d5a943" />
 
           <select
             value={sortOrder}
             onChange={event => setSortOrder(event.target.value)}
-            style={{
-              padding: '13px 2px',
-              color: '#fff',
-              background: '#111827',
-              border: 'none',
-              outline: 'none',
-              fontSize: 13
-            }}
+            style={sortSelectStyle}
           >
             <option value="recent">Plus récents</option>
             <option value="price-asc">Prix croissant</option>
@@ -536,17 +607,14 @@ export default function Boutique({
           type="button"
           onClick={loadProducts}
           disabled={loading}
-          style={{
-            ...refreshButtonStyle,
-            opacity: loading ? 0.6 : 1
-          }}
+          style={refreshButtonStyle}
         >
           <RefreshCw size={17} />
           Actualiser
         </button>
       </div>
 
-      {/* FILTRES CATÉGORIES */}
+      {/* CATÉGORIES */}
       <div
         style={{
           display: 'flex',
@@ -580,7 +648,8 @@ export default function Boutique({
             >
               {item.label}
 
-              {item.id !== 'all' && categoryCounts[item.id] > 0
+              {item.id !== 'all' &&
+                categoryCounts[item.id] > 0
                 ? ` (${categoryCounts[item.id]})`
                 : ''}
             </button>
@@ -590,17 +659,8 @@ export default function Boutique({
 
       {/* ERREUR */}
       {error && (
-        <div
-          style={{
-            padding: 18,
-            marginBottom: 20,
-            background: '#421c22',
-            border: '1px solid #a33b49',
-            borderRadius: 12,
-            color: '#ffd6da'
-          }}
-        >
-          <AlertCircle size={20} />
+        <div style={errorBoxStyle}>
+          <AlertCircle size={21} />
 
           <p>{error}</p>
 
@@ -616,26 +676,19 @@ export default function Boutique({
 
       {/* CHARGEMENT */}
       {loading && (
-        <div
-          style={{
-            padding: 55,
-            textAlign: 'center',
-            color: '#d5a943'
-          }}
-        >
+        <div style={loadingStyle}>
           <RefreshCw
-            size={32}
-            className="bci-spin"
-            style={{ animation: 'bciSpin 1s linear infinite' }}
+            size={34}
+            style={{
+              animation: 'bciSpin 1s linear infinite'
+            }}
           />
 
-          <p style={{ color: '#cbd5e1' }}>
-            Chargement des produits...
-          </p>
+          <p>Chargement des produits...</p>
         </div>
       )}
 
-      {/* LISTE DES PRODUITS */}
+      {/* PRODUITS */}
       {!loading && !error && (
         <>
           <div
@@ -651,7 +704,9 @@ export default function Boutique({
             <h2 style={{ fontSize: 20, margin: 0 }}>
               {selectedCategory === 'all'
                 ? 'Tous les produits'
-                : getCategoryLabel(selectedCategory)}
+                : CATEGORIES.find(
+                    item => item.id === selectedCategory
+                  )?.label}
             </h2>
 
             <span style={{ color: '#aab3c3', fontSize: 13 }}>
@@ -660,42 +715,26 @@ export default function Boutique({
           </div>
 
           {filteredProducts.length > 0 ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns:
-                  'repeat(auto-fill, minmax(min(100%, 245px), 1fr))',
-                gap: 18
-              }}
-            >
+            <div style={productGridStyle}>
               {filteredProducts.map(product => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   onOpenProduct={onOpenProduct}
-                  onAddToCart={onAddToCart}
+                  onAddToCart={handleAddToCart}
                 />
               ))}
             </div>
           ) : (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '55px 20px',
-                borderRadius: 16,
-                background: '#111827',
-                border: '1px dashed #465166'
-              }}
-            >
+            <div style={emptyStyle}>
               <Package
                 size={45}
                 color="#d5a943"
-                style={{ marginBottom: 12 }}
               />
 
               <h3>Aucun produit trouvé</h3>
 
-              <p style={{ color: '#aab3c3' }}>
+              <p>
                 Aucun produit ne correspond à votre recherche
                 ou à cette catégorie.
               </p>
@@ -716,44 +755,23 @@ export default function Boutique({
       )}
 
       {/* INFORMATIONS */}
-      <div
-        style={{
-          marginTop: 35,
-          padding: 20,
-          borderRadius: 14,
-          background: '#111827',
-          border: '1px solid rgba(213,169,67,0.2)'
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            color: '#e5bd59'
-          }}
-        >
+      <div style={informationStyle}>
+        <div style={{ display: 'flex', gap: 10, color: '#e5bd59' }}>
           <Tag size={20} />
           <strong>Informations sur les produits</strong>
         </div>
 
-        <p
-          style={{
-            color: '#aab3c3',
-            lineHeight: 1.7,
-            fontSize: 13
-          }}
-        >
+        <p>
           Les produits affichés sont ceux dont le statut est actif
-          dans notre marketplace. Pour consulter un produit,
-          ouvrez sa fiche. Pour l'ajouter à votre commande,
-          utilisez le bouton Ajouter au panier.
+          dans notre marketplace. Consultez les détails d'un produit
+          ou ajoutez-le directement à votre panier.
         </p>
       </div>
     </section>
   );
 }
 
+// STYLES
 const statStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -764,6 +782,85 @@ const statStyle = {
   background: '#ffffff12',
   fontSize: 12,
   fontWeight: 700
+};
+
+const detailsButtonStyle = {
+  border: '1px solid #d5a943',
+  color: '#e5bd59',
+  background: 'transparent',
+  borderRadius: 9,
+  padding: '11px 7px',
+  fontWeight: 700,
+  fontSize: 12,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 5,
+  cursor: 'pointer'
+};
+
+const addButtonStyle = {
+  border: 'none',
+  color: '#101522',
+  background: '#d5a943',
+  borderRadius: 9,
+  padding: '11px 7px',
+  fontWeight: 800,
+  fontSize: 12,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 5,
+  cursor: 'pointer'
+};
+
+const searchBoxStyle = {
+  flex: '1 1 240px',
+  minWidth: 0,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  padding: '0 14px',
+  background: '#111827',
+  border: '1px solid #344054',
+  borderRadius: 12
+};
+
+const searchInputStyle = {
+  width: '100%',
+  minWidth: 0,
+  padding: '14px 0',
+  color: '#fff',
+  background: 'transparent',
+  border: 'none',
+  outline: 'none',
+  fontSize: 14
+};
+
+const clearButtonStyle = {
+  border: 'none',
+  background: 'transparent',
+  color: '#d5a943',
+  cursor: 'pointer'
+};
+
+const sortBoxStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '0 12px',
+  background: '#111827',
+  border: '1px solid #344054',
+  borderRadius: 12
+};
+
+const sortSelectStyle = {
+  padding: '13px 2px',
+  color: '#fff',
+  background: '#111827',
+  border: 'none',
+  outline: 'none',
+  fontSize: 13
 };
 
 const refreshButtonStyle = {
@@ -781,9 +878,44 @@ const refreshButtonStyle = {
   cursor: 'pointer'
 };
 
-const clearButtonStyle = {
-  border: 'none',
-  background: 'transparent',
-  color: '#d5a943',
-  cursor: 'pointer'
+const errorBoxStyle = {
+  padding: 18,
+  marginBottom: 20,
+  background: '#421c22',
+  border: '1px solid #a33b49',
+  borderRadius: 12,
+  color: '#ffd6da'
+};
+
+const loadingStyle = {
+  padding: 55,
+  textAlign: 'center',
+  color: '#d5a943'
+};
+
+const productGridStyle = {
+  display: 'grid',
+  gridTemplateColumns:
+    'repeat(auto-fill, minmax(min(100%, 245px), 1fr))',
+  gap: 18
+};
+
+const emptyStyle = {
+  textAlign: 'center',
+  padding: '55px 20px',
+  borderRadius: 16,
+  background: '#111827',
+  border: '1px dashed #465166',
+  color: '#fff'
+};
+
+const informationStyle = {
+  marginTop: 35,
+  padding: 20,
+  borderRadius: 14,
+  background: '#111827',
+  border: '1px solid rgba(213,169,67,0.2)',
+  color: '#aab3c3',
+  lineHeight: 1.7,
+  fontSize: 13
 };
