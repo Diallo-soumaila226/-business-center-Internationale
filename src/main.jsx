@@ -1,11 +1,13 @@
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+
 import {
   Menu, X, ShoppingBag, User, Store, Crown, ShieldCheck,
   GraduationCap, BookOpen, KeyRound, Palette, MessageCircle,
   Sparkles, Search, Send, ArrowUpRight, ChevronRight,
-  Globe2, Zap, Headphones, CreditCard
+  Globe2, Zap, Headphones, CreditCard, ShoppingCart,
+  LogOut, LayoutDashboard, Package, Home, RefreshCw
 } from 'lucide-react';
 
 import { supabase } from './lib/supabase.js';
@@ -15,228 +17,220 @@ import Vendeur from './src/pages/Vendeur.jsx';
 import Connexion from './src/pages/Connexion.jsx';
 import Inscription from './src/pages/Inscription.jsx';
 import Fondateur from './src/pages/Fondateur.jsx';
+import AdminVerifications from './src/pages/AdminVerifications.jsx';
+import Boutique from './src/pages/Boutique.jsx';
+import Panier from './src/pages/Panier.jsx';
+import Produit from './src/pages/Produit.jsx';
 
 import './style.css';
 
 const CHARIOW = 'https://rjrbcbpv.mychariow.market/';
 const WHATSAPP = '22655016018';
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-const cardThemes = [
-  ['Noir & Or', 'black', 2000],
-  ['Bleu électrique', 'blue', 1500],
-  ['Vert Émeraude', 'green', 1500],
-  ['Argent Cristal', 'silver', 1000],
-  ['Or Royal', 'gold', 2500],
-  ['Bordeaux Luxe', 'burgundy', 2000],
-  ['Violet Impérial', 'purple', 1800],
-  ['Rose Champagne', 'rose', 1800],
-  ['Bleu Océan', 'ocean', 1500],
-  ['Cuivre Élégant', 'copper', 1800]
+const categories = [
+  { id: 'formations', name: 'Formations', description: 'Développez vos compétences.', icon: GraduationCap },
+  { id: 'ebooks', name: 'E-books et PDF', description: 'Des ressources numériques utiles.', icon: BookOpen },
+  { id: 'licences', name: 'Licences PLR / MRR / RR', description: 'Des contenus numériques.', icon: KeyRound },
+  { id: 'logos', name: 'Logos', description: 'Des identités visuelles professionnelles.', icon: Palette },
+  { id: 'designs', name: 'Designs', description: 'Des créations graphiques.', icon: Sparkles }
 ];
 
-const cards = Array.from({ length: 50 }, (_, index) => {
+const cardThemes = [
+  { name: 'Noir & Or', color: '#171717', accent: '#e5b94f' },
+  { name: 'Bleu électrique', color: '#071c50', accent: '#36a8ff' },
+  { name: 'Vert Émeraude', color: '#063d31', accent: '#48d6a0' },
+  { name: 'Argent Cristal', color: '#4d5662', accent: '#e7edf5' },
+  { name: 'Or Royal', color: '#654414', accent: '#ffd36a' },
+  { name: 'Bordeaux Luxe', color: '#541b2c', accent: '#f1a5b7' },
+  { name: 'Violet Impérial', color: '#321a59', accent: '#c8a2ff' },
+  { name: 'Rose Champagne', color: '#704b58', accent: '#ffd3d8' },
+  { name: 'Bleu Océan', color: '#063b5c', accent: '#7ddcff' },
+  { name: 'Cuivre Élégant', color: '#593522', accent: '#e6a477' }
+];
+
+const visaCards = Array.from({ length: 50 }, (_, index) => {
   const theme = cardThemes[index % cardThemes.length];
-  const edition = Math.floor(index / cardThemes.length) + 1;
 
   return {
     id: index + 1,
-    name: edition === 1 ? theme[0] : `${theme[0]} ${edition}`,
-    style: theme[1],
-    price: theme[2] + (index >= 20 ? (index % 3) * 100 : 0)
+    name: `Maquette Visa ${String(index + 1).padStart(2, '0')}`,
+    theme: theme.name,
+    color: theme.color,
+    accent: theme.accent,
+    price: index % 3 === 0 ? 2500 : index % 2 === 0 ? 1500 : 1000
   };
 });
 
-const catalogue = [
-  {
-    id: 'formations',
-    title: 'Formations',
-    description: 'Développe tes compétences avec des formations pratiques.',
-    icon: GraduationCap
-  },
-  {
-    id: 'ebooks',
-    title: 'E-books',
-    description: 'Découvre des guides et des ressources numériques.',
-    icon: BookOpen
-  },
-  {
-    id: 'licences',
-    title: 'Licences digitales',
-    description: 'Explore les ressources PLR, MRR et RR.',
-    icon: KeyRound
-  },
-  {
-    id: 'logos',
-    title: 'Logos',
-    description: 'Des identités visuelles pour les entrepreneurs.',
-    icon: Crown
-  },
-  {
-    id: 'designs',
-    title: 'Designs',
-    description: 'Des créations graphiques pour tes projets.',
-    icon: Palette
-  }
-];
-
-const formatPrice = value =>
-  `${Number(value).toLocaleString('fr-FR')} FCFA`;
-
-const whatsappLink = message =>
-  `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
-
-function VisaCard({ card }) {
+function VisaCard({ card, onOrder }) {
   return (
-    <div className={`visa-card ${card.style}`}>
-      <div className="card-top">
-        <strong>BUSINESS<br />CENTER</strong>
-        <span>PREMIUM</span>
+    <div style={{
+      background: `linear-gradient(135deg, ${card.color}, #101522)`,
+      border: `1px solid ${card.accent}66`,
+      borderRadius: 18,
+      padding: 18,
+      color: 'white',
+      minHeight: 175,
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      boxShadow: '0 8px 25px #0003'
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <strong style={{ color: card.accent }}>BCI DESIGN</strong>
+        <CreditCard color={card.accent} />
       </div>
 
-      <div className="card-chip-row">
-        <div className="chip">
-          <i /><i /><i /><i /><i /><i />
+      <div>
+        <div style={{ letterSpacing: 3 }}>•••• •••• •••• 0000</div>
+        <div style={{ marginTop: 10, fontSize: 12, color: '#ddd' }}>
+          {card.name}
         </div>
-        <span>)))</span>
+        <strong style={{ color: card.accent }}>{card.theme}</strong>
       </div>
 
-      <div className="card-bottom">
-        <span>✦ BCI</span>
-        <strong>VISA</strong>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <strong>{card.price.toLocaleString('fr-FR')} FCFA</strong>
+        <button onClick={() => onOrder(card)} className="bci-button">
+          Commander
+        </button>
       </div>
-
-      <span className="card-number">
-        •••• •••• •••• {String(card.id).padStart(4, '0')}
-      </span>
     </div>
   );
 }
 
 function App() {
   const [page, setPage] = useState('home');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [currentRole, setCurrentRole] = useState('customer');
+  const [loadingSession, setLoadingSession] = useState(true);
+
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [category, setCategory] = useState(null);
   const [search, setSearch] = useState('');
+
   const [chatOpen, setChatOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [currentRole, setCurrentRole] = useState('');
-  const [authError, setAuthError] = useState('');
-
   const [messages, setMessages] = useState([
     {
-      from: 'bot',
-      text: 'Bonjour ! Bienvenue chez Business Center International. Comment puis-je t’aider ?'
+      from: 'yala',
+      text: 'Bonjour ! Je suis YALA AI, votre assistant Business Center International. Comment puis-je vous aider ?'
     }
   ]);
 
-  const activeCategory = catalogue.find(item => item.id === page);
-
-  const filteredCards = useMemo(() => {
-    return cards.filter(card =>
-      card.name.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [search]);
-
-  function navigate(nextPage) {
-    setPage(nextPage);
+  const navigate = useCallback((destination) => {
+    setPage(destination);
     setMobileMenu(false);
-    setAuthError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  }, []);
 
-  async function getAccountRole(user) {
-    if (!user) return '';
+  // Le rôle fondateur doit toujours être confirmé par l'API.
+  const getAccountRole = useCallback(async (session) => {
+    if (!session?.access_token) return 'customer';
 
-    if (!API_URL) return 'customer';
+    if (API_URL) {
+      try {
+        const response = await fetch(`${API_URL}/api/me`, {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`
+          }
+        });
 
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-
-    if (!token) return 'customer';
-
-    const response = await fetch(`${API_URL}/api/me`, {
-      headers: {
-        Authorization: `Bearer ${token}`
+        if (response.ok) {
+          const data = await response.json();
+          return data.role || data.user?.role || 'customer';
+        }
+      } catch (error) {
+        console.error('Erreur de récupération du rôle :', error);
       }
-    });
-
-    if (!response.ok) {
-      throw new Error('Impossible de vérifier ton rôle auprès du serveur.');
     }
 
-    const result = await response.json();
-    return result.role || 'customer';
-  }
+    // Le rôle demandé à l'inscription sert uniquement à orienter
+    // l'interface. Il ne donne aucun droit d'administration.
+    const requestedRole = session.user?.user_metadata?.requested_role;
+
+    return requestedRole === 'seller' ? 'seller' : 'customer';
+  }, []);
+
+  const refreshAccount = useCallback(async (session) => {
+    if (!session?.user) {
+      setCurrentUser(null);
+      setCurrentRole('customer');
+      return;
+    }
+
+    setCurrentUser(session.user);
+    const role = await getAccountRole(session);
+    setCurrentRole(role);
+  }, [getAccountRole]);
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
 
     async function restoreSession() {
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
 
-        if (!data.session?.user) return;
-
-        const role = await getAccountRole(data.session.user);
-        if (!mounted) return;
-
-        setCurrentRole(role);
-
-        if (role === 'founder') setPage('fondateur');
-        else if (role === 'seller') setPage('vendeur');
-        else setPage('client');
+        if (active) await refreshAccount(data.session);
       } catch (error) {
-        if (mounted) setAuthError(error.message);
+        console.error('Erreur de session :', error);
+      } finally {
+        if (active) setLoadingSession(false);
       }
     }
 
     restoreSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange(() => {
-      // La session est restaurée au chargement.
-    });
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!active) return;
+
+        setCurrentUser(session?.user || null);
+
+        if (!session) {
+          setCurrentRole('customer');
+        } else {
+          Promise.resolve().then(() => {
+            if (active) refreshAccount(session);
+          });
+        }
+      }
+    );
 
     return () => {
-      mounted = false;
+      active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [refreshAccount]);
 
-  async function handleLogin({ email, password }) {
-    setAuthError('');
-
+  async function handleLogin(credentials) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
+        email: credentials.email,
+        password: credentials.password
       });
 
       if (error) throw error;
 
-      const role = await getAccountRole(data.user);
-      setCurrentRole(role);
-
-      if (role === 'founder') navigate('fondateur');
-      else if (role === 'seller') navigate('vendeur');
-      else navigate('client');
+      await refreshAccount(data.session);
+      navigate('home');
     } catch (error) {
-      setAuthError(error.message || 'Connexion impossible.');
-      throw error;
+      alert(error.message || 'Connexion impossible.');
     }
   }
 
-  async function handleRegister({ nom, email, password, role }) {
-    setAuthError('');
-
+  async function handleRegister(values) {
     try {
       const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
+        email: values.email,
+        password: values.password,
         options: {
           data: {
-            full_name: nom,
-            requested_role: role
+            nom: values.nom,
+            requested_role: values.role === 'seller' ? 'seller' : 'customer'
           }
         }
       });
@@ -244,17 +238,21 @@ function App() {
       if (error) throw error;
 
       if (data.session) {
-        setCurrentRole(role);
-        navigate(role === 'seller' ? 'vendeur' : 'client');
+        await refreshAccount(data.session);
+
+        if (values.role === 'seller') {
+          navigate('vendeur');
+        } else {
+          navigate('home');
+        }
       } else {
-        window.alert(
-          'Inscription enregistrée. Vérifie ton adresse e-mail si une confirmation est demandée, puis connecte-toi.'
+        alert(
+          'Inscription enregistrée. Vérifiez votre boîte e-mail pour confirmer votre adresse.'
         );
         navigate('connexion');
       }
     } catch (error) {
-      setAuthError(error.message || 'Inscription impossible.');
-      throw error;
+      alert(error.message || 'Inscription impossible.');
     }
   }
 
@@ -262,68 +260,225 @@ function App() {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      setAuthError(error.message);
+      alert(error.message);
       return;
     }
 
-    setCurrentRole('');
+    setCurrentUser(null);
+    setCurrentRole('customer');
+    setCart([]);
     navigate('home');
   }
 
-  function sendMessage(event) {
-    event.preventDefault();
+  function addToCart(product) {
+    if (!product) return;
 
-    const text = draft.trim();
-    if (!text) return;
+    setCart(previous => {
+      const existing = previous.find(
+        item => String(item.product.id) === String(product.id)
+      );
 
-    const question = text.toLowerCase();
+      if (existing) {
+        return previous.map(item =>
+          String(item.product.id) === String(product.id)
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+
+      return [...previous, { product, quantity: 1 }];
+    });
+
+    alert('Produit ajouté au panier.');
+  }
+
+  function updateQuantity(productId, quantity) {
+    setCart(previous =>
+      previous.map(item =>
+        String(item.product.id) === String(productId)
+          ? { ...item, quantity: Math.max(1, Number(quantity) || 1) }
+          : item
+      )
+    );
+  }
+
+  function removeFromCart(productId) {
+    setCart(previous =>
+      previous.filter(item => String(item.product.id) !== String(productId))
+    );
+  }
+
+  function checkoutCart() {
+    if (!cart.length) {
+      alert('Votre panier est vide.');
+      return;
+    }
+
+    const lines = cart.map(item => {
+      const name = item.product.name || item.product.title || 'Produit';
+      const price = Number(item.product.price || item.product.prix || 0);
+
+      return `${name} x${item.quantity} - ${(price * item.quantity).toLocaleString('fr-FR')} FCFA`;
+    });
+
+    const total = cart.reduce((sum, item) => {
+      const price = Number(item.product.price || item.product.prix || 0);
+      return sum + price * item.quantity;
+    }, 0);
+
+    const message = [
+      'Bonjour Business Center International !',
+      'Je souhaite commander les produits suivants :',
+      ...lines,
+      `TOTAL : ${total.toLocaleString('fr-FR')} FCFA`,
+      'Merci de me communiquer les modalités de paiement.'
+    ].join('\n');
+
+    window.open(
+      `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`,
+      '_blank'
+    );
+  }
+
+  function orderVisa(card) {
+    const message =
+      `Bonjour BCI, je souhaite commander la maquette ${card.name} (${card.theme}) au prix de ${card.price} FCFA.`;
+
+    window.open(
+      `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`,
+      '_blank'
+    );
+  }
+
+  function sendYalaMessage(event) {
+    event?.preventDefault();
+
+    const question = draft.trim();
+    if (!question) return;
+
+    setMessages(previous => [
+      ...previous,
+      { from: 'user', text: question }
+    ]);
+
+    const q = question.toLowerCase();
     let answer =
-      'Merci pour ton message. Pour une réponse personnalisée, contacte notre équipe sur WhatsApp.';
+      'Merci pour votre message. Pour une demande particulière, contactez notre équipe Business Center International sur WhatsApp au +226 55 01 60 18.';
 
-    if (question.includes('bonjour') || question.includes('salut')) {
-      answer = 'Bonjour et bienvenue chez Business Center International !';
-    } else if (question.includes('visa') || question.includes('carte')) {
-      answer =
-        'Nous proposons des maquettes graphiques de cartes entre 1 000 et 2 500 FCFA selon le modèle. Ce ne sont pas des cartes bancaires émises ou activées.';
-    } else if (question.includes('formation')) {
-      answer = 'Tu peux découvrir nos formations dans notre boutique officielle.';
-    } else if (question.includes('ebook') || question.includes('e-book')) {
-      answer = 'Nos e-books sont disponibles dans notre boutique officielle.';
-    } else if (
-      question.includes('licence') ||
-      question.includes('plr') ||
-      question.includes('mrr')
-    ) {
-      answer = 'Nous proposons des ressources et licences numériques. Consulte notre boutique pour découvrir les offres.';
-    } else if (question.includes('logo')) {
-      answer = 'Pour une commande de logo, contacte notre équipe sur WhatsApp.';
-    } else if (question.includes('design')) {
-      answer = 'Pour une création graphique, contacte notre équipe sur WhatsApp.';
-    } else if (question.includes('prix') || question.includes('tarif')) {
-      answer = 'Les maquettes de cartes sont proposées entre 1 000 et 2 500 FCFA. Les logos et designs sont prévus entre 1 000 et 2 000 FCFA.';
+    if (q.includes('bonjour') || q.includes('salut')) {
+      answer = 'Bonjour et bienvenue chez Business Center International ! Que souhaitez-vous découvrir ?';
+    } else if (q.includes('visa') || q.includes('carte')) {
+      answer = 'Nous proposons des maquettes graphiques de cartes Visa. Consultez notre galerie Visa pour découvrir les modèles disponibles.';
+    } else if (q.includes('formation')) {
+      answer = 'Vous pouvez retrouver nos formations dans la catégorie Formations de notre boutique.';
+    } else if (q.includes('vendeur') || q.includes('vendre')) {
+      answer = 'Vous pouvez créer un compte vendeur, accéder à votre espace et proposer vos produits sur la plateforme.';
+    } else if (q.includes('commande') || q.includes('achat')) {
+      answer = 'Vous pouvez consulter les produits, les ajouter au panier et contacter notre équipe pour les modalités de commande.';
+    } else if (q.includes('logo') || q.includes('design')) {
+      answer = 'Retrouvez nos offres de logos et de designs dans les catégories correspondantes de la boutique.';
+    } else if (q.includes('paiement') || q.includes('payer')) {
+      answer = 'Pour les modalités de paiement de votre commande, contactez notre équipe sur WhatsApp au +226 55 01 60 18.';
     }
 
     setMessages(previous => [
       ...previous,
-      { from: 'user', text },
-      { from: 'bot', text: answer }
+      { from: 'yala', text: answer }
     ]);
 
     setDraft('');
   }
 
-  function buyCard(card) {
-    window.open(
-      whatsappLink(
-        `Bonjour Business Center International. Je souhaite commander la maquette ${card.name} au prix de ${formatPrice(card.price)}.`
-      ),
-      '_blank',
-      'noopener,noreferrer'
+  function openCategory(item) {
+    setCategory(item);
+    navigate('category');
+  }
+
+  function openProduct(product) {
+    setSelectedProduct(product);
+    navigate('produit');
+  }
+
+  function requireLogin(destination) {
+    if (!currentUser) {
+      navigate('connexion');
+      return;
+    }
+
+    navigate(destination);
+  }
+
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const filteredCategories = categories.filter(item =>
+    item.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  if (loadingSession) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <RefreshCw className="spin" size={32} />
+          <p>Chargement de Business Center International...</p>
+        </div>
+      </div>
     );
   }
 
-  // ESPACE CLIENT
+  // ESPACE FONDATEUR : réservé au rôle confirmé par l'API.
+  if (page === 'fondateur') {
+    if (currentRole !== 'founder' || !currentUser) {
+      return (
+        <main className="bci-page">
+          <h2>Accès réservé au fondateur</h2>
+          <p>Connectez-vous avec le compte fondateur autorisé.</p>
+          <button onClick={() => navigate('connexion')}>Se connecter</button>
+          <button onClick={() => navigate('home')}>Retour à l'accueil</button>
+        </main>
+      );
+    }
+
+    return (
+      <>
+        <Fondateur
+          onBack={() => navigate('home')}
+          onLogout={handleLogout}
+        />
+        <div className="bci-admin-link">
+          <button onClick={() => navigate('admin-verifications')}>
+            <ShieldCheck size={18} /> Gérer les vérifications vendeurs
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  // VÉRIFICATIONS : accès fondateur uniquement.
+  if (page === 'admin-verifications') {
+    if (!currentUser || currentRole !== 'founder') {
+      return (
+        <main className="bci-page">
+          <h2>Accès non autorisé</h2>
+          <button onClick={() => navigate('home')}>Retour à l'accueil</button>
+        </main>
+      );
+    }
+
+    return (
+      <main className="bci-page">
+        <button onClick={() => navigate('fondateur')}>← Retour fondateur</button>
+        <AdminVerifications />
+      </main>
+    );
+  }
+
+  // ESPACE CLIENT.
   if (page === 'client') {
+    if (!currentUser) {
+      navigate('connexion');
+      return null;
+    }
+
     return (
       <Client
         onBack={() => navigate('home')}
@@ -332,8 +487,13 @@ function App() {
     );
   }
 
-  // ESPACE VENDEUR
+  // ESPACE VENDEUR.
   if (page === 'vendeur') {
+    if (!currentUser) {
+      navigate('connexion');
+      return null;
+    }
+
     return (
       <Vendeur
         onBack={() => navigate('home')}
@@ -342,386 +502,384 @@ function App() {
     );
   }
 
-  // CONNEXION
+  // CONNEXION.
   if (page === 'connexion') {
     return (
-      <>
-        {authError && <p className="auth-error">{authError}</p>}
-        <Connexion
-          onBack={() => navigate('home')}
-          onLogin={handleLogin}
-          onRegister={() => navigate('inscription')}
-        />
-      </>
-    );
-  }
-
-  // INSCRIPTION
-  if (page === 'inscription') {
-    return (
-      <>
-        {authError && <p className="auth-error">{authError}</p>}
-        <Inscription
-          onBack={() => navigate('home')}
-          onLogin={() => navigate('connexion')}
-          onRegister={handleRegister}
-        />
-      </>
-    );
-  }
-
-  // ESPACE FONDATEUR
-  if (page === 'fondateur') {
-    if (currentRole !== 'founder') {
-      return (
-        <main className="dashboard">
-          <section className="dashboard-card">
-            <ShieldCheck size={38} />
-            <h1>Accès réservé</h1>
-            <p>
-              Cette partie est réservée au compte Fondateur autorisé.
-            </p>
-            <button
-              className="dashboard-back"
-              onClick={() => navigate('connexion')}
-            >
-              Se connecter
-            </button>
-          </section>
-        </main>
-      );
-    }
-
-    return (
-      <Fondateur
+      <Connexion
         onBack={() => navigate('home')}
-        onLogout={handleLogout}
+        onLogin={handleLogin}
+        onRegister={() => navigate('inscription')}
       />
     );
   }
 
-  return (
-    <>
-      {/* NAVIGATION */}
-      <header className="nav">
-        <a
-          className="brand"
-          href="#home"
-          onClick={event => {
-            event.preventDefault();
-            navigate('home');
-          }}
-        >
-          <span className="brand-icon">
-            <Crown size={24} />
-          </span>
-          <span>
-            BUSINESS CENTER
-            <small>INTERNATIONAL MARKETPLACE</small>
-          </span>
-        </a>
+  // INSCRIPTION.
+  if (page === 'inscription') {
+    return (
+      <Inscription
+        onBack={() => navigate('home')}
+        onLogin={() => navigate('connexion')}
+        onRegister={handleRegister}
+      />
+    );
+  }
 
-        <nav className={mobileMenu ? 'open' : ''}>
-          <button onClick={() => navigate('home')}>Accueil</button>
-          <button onClick={() => navigate('cards')}>Cartes Visa</button>
+  // BOUTIQUE GÉNÉRALE : produits de tous les vendeurs et du fondateur.
+  if (page === 'boutique') {
+    return (
+      <div className="bci-page">
+        <button onClick={() => navigate('home')}>← Accueil</button>
+        <Boutique
+          onOpenProduct={openProduct}
+          onAddToCart={addToCart}
+        />
+      </div>
+    );
+  }
 
-          {catalogue.map(item => (
-            <button
-              key={item.id}
-              onClick={() => navigate(item.id)}
-            >
-              {item.title}
-            </button>
+  // FICHE PRODUIT.
+  if (page === 'produit') {
+    return (
+      <div className="bci-page">
+        <Produit
+          product={selectedProduct}
+          onBack={() => navigate('boutique')}
+          onAddToCart={addToCart}
+        />
+      </div>
+    );
+  }
+
+  // PANIER.
+  if (page === 'panier') {
+    return (
+      <div className="bci-page">
+        <Panier
+          items={cart}
+          onBack={() => navigate('boutique')}
+          onUpdateQuantity={updateQuantity}
+          onRemove={removeFromCart}
+          onCheckout={checkoutCart}
+        />
+      </div>
+    );
+  }
+
+  // GALERIE DES MAQUETTES VISA.
+  if (page === 'visa') {
+    return (
+      <main className="bci-page">
+        <button onClick={() => navigate('home')}>← Accueil</button>
+        <h1>Galerie des maquettes Visa</h1>
+        <p>50 modèles graphiques disponibles de 500 à 2 500 FCFA.</p>
+        <p>Ces modèles sont des maquettes graphiques et ne sont pas des cartes de paiement émises.</p>
+
+        <div className="bci-grid">
+          {visaCards.map(card => (
+            <VisaCard
+              key={card.id}
+              card={card}
+              onOrder={orderVisa}
+            />
           ))}
+        </div>
+      </main>
+    );
+  }
 
-          <button onClick={() => navigate('client')}>
-            <ShoppingBag size={15} /> Client
-          </button>
+  // PAGE CATÉGORIE.
+  if (page === 'category') {
+    return (
+      <main className="bci-page">
+        <button onClick={() => navigate('home')}>← Accueil</button>
+        <h1>{category?.name || 'Catégorie'}</h1>
+        <p>{category?.description}</p>
+        <p>Retrouvez les produits de cette catégorie dans notre boutique générale.</p>
+        <button onClick={() => navigate('boutique')}>
+          Voir les produits <ArrowUpRight size={18} />
+        </button>
+      </main>
+    );
+  }
 
-          <button onClick={() => navigate('vendeur')}>
-            <Store size={15} /> Vendeur
-          </button>
-
-          <button onClick={() => navigate('connexion')}>
-            <User size={15} /> Connexion
-          </button>
-        </nav>
+  // ACCUEIL.
+  return (
+    <div className="bci-app">
+      <header className="bci-header">
+        <div className="bci-brand" onClick={() => navigate('home')}>
+          <div className="bci-logo">BCI</div>
+          <div>
+            <strong>BUSINESS CENTER</strong>
+            <small>INTERNATIONAL</small>
+          </div>
+        </div>
 
         <button
-          className="menu-btn"
+          className="bci-mobile-toggle"
           onClick={() => setMobileMenu(!mobileMenu)}
           aria-label="Ouvrir le menu"
         >
           {mobileMenu ? <X /> : <Menu />}
         </button>
+
+        <nav className={`bci-nav ${mobileMenu ? 'active' : ''}`}>
+          <button onClick={() => navigate('home')}>
+            <Home size={17} /> Accueil
+          </button>
+
+          <button onClick={() => navigate('boutique')}>
+            <ShoppingBag size={17} /> Boutique générale
+          </button>
+
+          <button onClick={() => navigate('visa')}>
+            <CreditCard size={17} /> Maquettes Visa
+          </button>
+
+          <button onClick={() => navigate('panier')}>
+            <ShoppingCart size={17} /> Panier ({cartCount})
+          </button>
+
+          {currentUser ? (
+            <>
+              <button onClick={() => navigate('client')}>
+                <User size={17} /> Espace client
+              </button>
+
+              <button onClick={() => navigate('vendeur')}>
+                <Store size={17} /> Espace vendeur
+              </button>
+
+              {currentRole === 'founder' && (
+                <button onClick={() => navigate('fondateur')}>
+                  <Crown size={17} /> Fondateur
+                </button>
+              )}
+
+              <button onClick={handleLogout}>
+                <LogOut size={17} /> Déconnexion
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => navigate('connexion')}>
+                <User size={17} /> Se connecter
+              </button>
+
+              <button onClick={() => navigate('inscription')}>
+                Créer un compte
+              </button>
+            </>
+          )}
+        </nav>
       </header>
 
-      {/* ACCUEIL */}
-      {page === 'home' && (
-        <main>
-          <section className="hero" id="home">
-            <div className="hero-content">
-              <span className="eyebrow">
-                <Sparkles size={15} /> LE MARCHÉ NUMÉRIQUE INTERNATIONAL
-              </span>
+      <main>
+        <section className="bci-hero">
+          <div className="bci-hero-content">
+            <span className="bci-kicker">
+              <Globe2 size={16} /> UNE PLATEFORME INTERNATIONALE
+            </span>
 
-              <h1>
-                Donne une nouvelle dimension à
-                <span> tes ambitions.</span>
-              </h1>
+            <h1>
+              BUSINESS CENTER
+              <span> INTERNATIONAL</span>
+            </h1>
 
-              <p>
-                Découvre des produits numériques, formations, licences,
-                créations graphiques et solutions pour entrepreneurs.
-              </p>
-
-              <div className="hero-actions">
-                <button onClick={() => navigate('formations')}>
-                  Explorer le catalogue <ArrowUpRight size={18} />
-                </button>
-                <button onClick={() => navigate('cards')}>
-                  Découvrir les cartes
-                </button>
-              </div>
-
-              <div className="hero-note">
-                <Globe2 size={16} />
-                Une plateforme ouverte aux entrepreneurs du monde entier.
-              </div>
-            </div>
-          </section>
-
-          <section className="section" id="catalog">
-            <div className="section-heading">
-              <span className="eyebrow">NOS UNIVERS</span>
-              <h2>Explore notre catalogue</h2>
-              <p>
-                Des ressources pour apprendre, créer et développer ton activité.
-              </p>
-            </div>
-
-            <div className="category-grid">
-              {catalogue.map(item => {
-                const Icon = item.icon;
-
-                return (
-                  <article className="category-card" key={item.id}>
-                    <span className="category-number">
-                      {item.id.toUpperCase()}
-                    </span>
-                    <Icon size={32} />
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                    <button onClick={() => navigate(item.id)}>
-                      Découvrir <ChevronRight size={17} />
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="section services-section">
-            <div className="section-heading">
-              <span className="eyebrow">NOS ENGAGEMENTS</span>
-              <h2>Une expérience pensée pour avancer</h2>
-            </div>
-
-            <div className="services-grid">
-              <article className="service-card">
-                <ShieldCheck size={30} />
-                <h3>Expérience transparente</h3>
-                <p>Des informations claires sur nos produits et services.</p>
-              </article>
-
-              <article className="service-card">
-                <Zap size={30} />
-                <h3>Accès simplifié</h3>
-                <p>Retrouve les offres disponibles depuis notre boutique.</p>
-              </article>
-
-              <article className="service-card">
-                <Headphones size={30} />
-                <h3>Assistance client</h3>
-                <p>Une équipe joignable pour répondre à tes questions.</p>
-              </article>
-            </div>
-          </section>
-        </main>
-      )}
-
-      {/* CARTES VISA */}
-      {page === 'cards' && (
-        <main className="section">
-          <div className="section-heading">
-            <span className="eyebrow">COLLECTION GRAPHIQUE</span>
-            <h1>50 maquettes de cartes</h1>
             <p>
-              Choisis ton modèle. Prix selon le modèle :
-              1 000 à 2 500 FCFA.
+              Achetez, vendez et développez votre activité sur une
+              plateforme qui rassemble les entrepreneurs et les produits
+              numériques.
             </p>
+
+            <div className="bci-hero-actions">
+              <button onClick={() => navigate('boutique')}>
+                Découvrir la boutique <ArrowUpRight size={18} />
+              </button>
+
+              <button onClick={() => navigate('inscription')}>
+                Rejoindre la plateforme
+              </button>
+            </div>
+
+            <div className="bci-hero-features">
+              <span><Zap size={16} /> Accès en ligne</span>
+              <span><ShieldCheck size={16} /> Espace sécurisé</span>
+              <span><Globe2 size={16} /> Ouvert à tous</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="bci-section">
+          <div className="bci-section-heading">
+            <div>
+              <span className="bci-kicker">DÉCOUVRIR</span>
+              <h2>Nos catégories</h2>
+              <p>Explorez les différentes offres de la plateforme.</p>
+            </div>
           </div>
 
-          <div className="catalog-search">
-            <Search size={18} />
+          <div className="bci-search">
+            <Search size={19} />
             <input
+              type="search"
+              placeholder="Rechercher une catégorie..."
               value={search}
               onChange={event => setSearch(event.target.value)}
-              placeholder="Rechercher une maquette..."
             />
           </div>
 
-          <div className="visa-grid">
-            {filteredCards.map(card => (
-              <article className="visa-product" key={card.id}>
-                <VisaCard card={card} />
-                <h3>{card.name}</h3>
-                <strong>{formatPrice(card.price)}</strong>
-                <button onClick={() => buyCard(card)}>
-                  Commander sur WhatsApp <ArrowUpRight size={16} />
+          <div className="bci-grid">
+            {filteredCategories.map(item => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  className="bci-category-card"
+                  key={item.id}
+                  onClick={() => openCategory(item)}
+                >
+                  <Icon size={30} />
+                  <h3>{item.name}</h3>
+                  <p>{item.description}</p>
+                  <span>Découvrir <ChevronRight size={16} /></span>
                 </button>
-              </article>
-            ))}
+              );
+            })}
           </div>
+        </section>
 
-          <p className="disclaimer">
-            Ces produits sont des maquettes graphiques uniquement.
-            Ils ne constituent pas des cartes bancaires émises ou activées.
-          </p>
-        </main>
-      )}
-
-      {/* PAGES DES CATÉGORIES */}
-      {activeCategory && (
-        <main className="section category-page">
-          <span className="eyebrow">CATALOGUE BCI</span>
-          <h1>{activeCategory.title}</h1>
-          <p>{activeCategory.description}</p>
-
-          <div className="category-intro">
-            {React.createElement(activeCategory.icon, { size: 42 })}
-            <h2>Découvre nos offres disponibles</h2>
+        <section className="bci-section bci-marketplace">
+          <div>
+            <span className="bci-kicker">MARKETPLACE</span>
+            <h2>Une boutique générale pour tous</h2>
             <p>
-              Consulte notre boutique officielle pour voir les produits,
-              les détails et les conditions de commande.
+              Les produits du fondateur et ceux des vendeurs sont réunis
+              dans un seul catalogue. Les clients peuvent découvrir les
+              offres disponibles au même endroit.
             </p>
-
-            <a href={CHARIOW} target="_blank" rel="noreferrer">
-              Ouvrir la boutique <ArrowUpRight size={17} />
-            </a>
+            <button onClick={() => navigate('boutique')}>
+              Accéder à la boutique générale <ArrowUpRight size={18} />
+            </button>
           </div>
+          <ShoppingBag size={70} />
+        </section>
 
-          <button
-            className="dashboard-back"
-            onClick={() => navigate('home')}
-          >
-            Retour à l'accueil
+        <section className="bci-section">
+          <span className="bci-kicker">REJOIGNEZ-NOUS</span>
+          <h2>Choisissez votre espace</h2>
+
+          <div className="bci-grid">
+            <button className="bci-space-card" onClick={() => requireLogin('client')}>
+              <User size={32} />
+              <h3>Espace client</h3>
+              <p>Consultez vos achats et vos commandes.</p>
+              <strong>Se connecter <ArrowUpRight size={16} /></strong>
+            </button>
+
+            <button className="bci-space-card" onClick={() => requireLogin('vendeur')}>
+              <Store size={32} />
+              <h3>Espace vendeur</h3>
+              <p>Gérez votre boutique et vos produits.</p>
+              <strong>Se connecter <ArrowUpRight size={16} /></strong>
+            </button>
+
+            <button className="bci-space-card" onClick={() => navigate('connexion')}>
+              <Crown size={32} />
+              <h3>Espace fondateur</h3>
+              <p>Accès réservé au compte fondateur autorisé.</p>
+              <strong>Se connecter <ArrowUpRight size={16} /></strong>
+            </button>
+          </div>
+        </section>
+
+        <section className="bci-section bci-join">
+          <h2>Vous souhaitez vendre sur BCI ?</h2>
+          <p>
+            Créez votre compte vendeur et préparez vos produits pour
+            rejoindre la boutique générale.
+          </p>
+          <button onClick={() => navigate('inscription')}>
+            Devenir vendeur <Store size={18} />
           </button>
-        </main>
-      )}
+        </section>
 
-      {/* CONTACT */}
-      <section className="section final-cta">
-        <span className="eyebrow">BESOIN D'ASSISTANCE ?</span>
-        <h2>Nous sommes disponibles pour t'aider.</h2>
-        <p>Contacte l'équipe Business Center International.</p>
+        <section className="bci-section bci-support">
+          <Headphones size={35} />
+          <div>
+            <h2>Besoin d'aide ?</h2>
+            <p>Notre équipe est disponible pour vous accompagner.</p>
+          </div>
+          <button
+            onClick={() => window.open(`https://wa.me/${WHATSAPP}`, '_blank')}
+          >
+            Nous contacter <MessageCircle size={18} />
+          </button>
+        </section>
+      </main>
 
-        <a href={whatsappLink('Bonjour Business Center International, je souhaite obtenir des informations.')}>
-          <MessageCircle size={18} /> Contacter notre équipe
-        </a>
-
-        <a href={CHARIOW} target="_blank" rel="noreferrer">
-          <ShoppingBag size={18} /> Boutique officielle
-        </a>
-      </section>
-
-      {/* PIED DE PAGE */}
-      <footer className="footer">
-        <div className="footer-brand">
-          <Crown size={23} />
-          <strong>BUSINESS CENTER INTERNATIONAL</strong>
-        </div>
-
-        <p>Une plateforme pour apprendre, créer et entreprendre.</p>
-
-        <div className="footer-links">
-          <button onClick={() => navigate('home')}>Accueil</button>
-          <button onClick={() => navigate('cards')}>Cartes</button>
+      <footer className="bci-footer">
+        <h3>BUSINESS CENTER INTERNATIONAL</h3>
+        <p>Une plateforme pour acheter, vendre et entreprendre.</p>
+        <div className="bci-footer-links">
+          <button onClick={() => navigate('boutique')}>Boutique</button>
           <button onClick={() => navigate('connexion')}>Connexion</button>
-          <a href={CHARIOW} target="_blank" rel="noreferrer">
-            Boutique
-          </a>
+          <button onClick={() => navigate('inscription')}>Inscription</button>
+          <button onClick={() => window.open(CHARIOW, '_blank')}>Nos offres Chariow</button>
         </div>
-
-        <small>
-          © {new Date().getFullYear()} Business Center International.
-          Tous droits réservés.
-        </small>
+        <small>© {new Date().getFullYear()} Business Center International. Tous droits réservés.</small>
       </footer>
 
-      {/* BOUTON WHATSAPP */}
-      <a
-        className="whatsapp-float"
-        href={whatsappLink('Bonjour, je souhaite contacter Business Center International.')}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Contacter BCI sur WhatsApp"
-      >
-        <MessageCircle size={25} />
-      </a>
-
-      {/* ASSISTANT YALA AI */}
       <button
-        className="chat-float"
+        className="bci-yala-button"
         onClick={() => setChatOpen(!chatOpen)}
         aria-label="Ouvrir YALA AI"
       >
-        {chatOpen ? <X /> : <Sparkles />}
-        <span>YALA AI</span>
+        {chatOpen ? <X /> : <MessageCircle />}
+        {!chatOpen && <span>YALA AI</span>}
       </button>
 
       {chatOpen && (
-        <aside className="chat-panel">
-          <header>
+        <div className="bci-chat-window">
+          <div className="bci-chat-header">
             <div>
-              <Sparkles size={19} />
+              <Sparkles size={18} />
               <strong>YALA AI</strong>
-              <small>Assistant Business Center</small>
+              <small>Assistant BCI</small>
             </div>
-
-            <button
-              onClick={() => setChatOpen(false)}
-              aria-label="Fermer"
-            >
+            <button onClick={() => setChatOpen(false)}>
               <X size={19} />
             </button>
-          </header>
+          </div>
 
-          <div className="chat-messages">
+          <div className="bci-chat-messages">
             {messages.map((message, index) => (
               <div
                 key={index}
-                className={`chat-message ${message.from}`}
+                className={`bci-chat-message ${message.from === 'user' ? 'user' : 'yala'}`}
               >
                 {message.text}
               </div>
             ))}
           </div>
 
-          <form onSubmit={sendMessage}>
+          <form className="bci-chat-form" onSubmit={sendYalaMessage}>
             <input
               value={draft}
               onChange={event => setDraft(event.target.value)}
-              placeholder="Écris ton message..."
+              placeholder="Écrivez votre message..."
             />
             <button type="submit" aria-label="Envoyer">
               <Send size={18} />
             </button>
           </form>
-        </aside>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
