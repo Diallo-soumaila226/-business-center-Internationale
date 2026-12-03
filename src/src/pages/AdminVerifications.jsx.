@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
+
 import {
   ShieldCheck,
   RefreshCw,
@@ -56,6 +57,8 @@ export default function AdminVerifications() {
       return;
     }
 
+    if (processing) return;
+
     const confirmation = window.confirm(
       status === 'approved'
         ? 'Confirmer la validation de ce vendeur ?'
@@ -80,8 +83,8 @@ export default function AdminVerifications() {
         throw new Error('Vous devez être connecté.');
       }
 
-      // La fonction Supabase doit aussi vérifier
-      // que cet utilisateur possède réellement le rôle admin.
+      // Le service et Supabase doivent vérifier
+      // le rôle réel de l'administrateur.
       await reviewSellerVerification(
         request.id,
         status,
@@ -106,17 +109,19 @@ export default function AdminVerifications() {
 
   async function openDocument(path, documentType) {
     if (!path) {
-      setError('Document introuvable.');
+      setError('Chemin du document introuvable.');
       return;
     }
 
+    if (openingDocument) return;
+
     setOpeningDocument(documentType);
     setError('');
+    setMessage('');
 
     try {
       const url = await getSellerDocumentUrl(path);
 
-      // Ouverture d'une URL temporaire sécurisée.
       const opened = window.open(
         url,
         '_blank',
@@ -170,7 +175,6 @@ export default function AdminVerifications() {
 
         <div>
           <h2>Centre de validation</h2>
-
           <p>
             Chaque dossier doit être examiné avant
             l'activation du compte vendeur.
@@ -222,105 +226,113 @@ export default function AdminVerifications() {
       ) : (
         <section className="dashboard-grid">
 
-          {requests.map((request) => (
-            <article
-              className="dashboard-card"
-              key={request.id}
-            >
-              <div>
-                <span className="dashboard-tag">
-                  DOSSIER VENDEUR
-                </span>
+          {requests.map((request) => {
+            const identityPath =
+              request.id_photo_path ||
+              request.identity_document_path;
 
-                <h3>{request.full_name || 'Nom non renseigné'}</h3>
-              </div>
+            const selfiePath =
+              request.selfie_path ||
+              request.seller_photo_path;
 
-              <p>
-                <strong>Type de pièce :</strong>{' '}
-                {request.id_type || 'Non renseigné'}
-              </p>
+            return (
+              <article
+                className="dashboard-card"
+                key={request.id}
+              >
+                <div>
+                  <span className="dashboard-tag">
+                    DOSSIER VENDEUR
+                  </span>
 
-              <p>
-                <strong>Statut :</strong>{' '}
-                {request.status || 'En attente'}
-              </p>
+                  <h3>
+                    {request.full_name || 'Nom non renseigné'}
+                  </h3>
+                </div>
 
-              <p>
-                <strong>Numéro de pièce :</strong>{' '}
-                Donnée protégée
-              </p>
+                <p>
+                  <strong>Type de pièce :</strong>{' '}
+                  {request.id_type || 'Non renseigné'}
+                </p>
 
-              <div className="dashboard-actions">
+                <p>
+                  <strong>Statut :</strong>{' '}
+                  {request.status || 'En attente'}
+                </p>
 
-                <button
-                  type="button"
-                  className="dashboard-button"
-                  disabled={
-                    openingDocument === `identity-${request.id}`
-                  }
-                  onClick={() =>
-                    openDocument(
-                      request.id_photo_path,
-                      `identity-${request.id}`
-                    )
-                  }
-                >
-                  <Eye size={16} />
-                  {openingDocument === `identity-${request.id}`
-                    ? 'Ouverture...'
-                    : 'Voir la pièce'}
-                </button>
+                <p>
+                  <strong>Numéro de pièce :</strong>{' '}
+                  Donnée protégée
+                </p>
 
-                <button
-                  type="button"
-                  className="dashboard-button"
-                  disabled={
-                    openingDocument === `selfie-${request.id}`
-                  }
-                  onClick={() =>
-                    openDocument(
-                      request.selfie_path,
-                      `selfie-${request.id}`
-                    )
-                  }
-                >
-                  <Eye size={16} />
-                  {openingDocument === `selfie-${request.id}`
-                    ? 'Ouverture...'
-                    : 'Voir le selfie'}
-                </button>
+                <div className="dashboard-actions">
 
-              </div>
+                  <button
+                    type="button"
+                    className="dashboard-button"
+                    disabled={Boolean(openingDocument)}
+                    onClick={() =>
+                      openDocument(
+                        identityPath,
+                        `identity-${request.id}`
+                      )
+                    }
+                  >
+                    <Eye size={16} />
+                    Voir la pièce
+                  </button>
 
-              <div className="dashboard-actions">
+                  <button
+                    type="button"
+                    className="dashboard-button"
+                    disabled={Boolean(openingDocument)}
+                    onClick={() =>
+                      openDocument(
+                        selfiePath,
+                        `selfie-${request.id}`
+                      )
+                    }
+                  >
+                    <Eye size={16} />
+                    Voir le selfie
+                  </button>
 
-                <button
-                  type="button"
-                  className="dashboard-button"
-                  disabled={processing === request.id}
-                  onClick={() =>
-                    handleReview(request, 'approved')
-                  }
-                >
-                  <Check size={16} />
-                  Approuver
-                </button>
+                </div>
 
-                <button
-                  type="button"
-                  className="dashboard-button"
-                  disabled={processing === request.id}
-                  onClick={() =>
-                    handleReview(request, 'rejected')
-                  }
-                >
-                  <X size={16} />
-                  Refuser
-                </button>
+                <div className="dashboard-actions">
 
-              </div>
-            </article>
-          ))}
+                  <button
+                    type="button"
+                    className="dashboard-button"
+                    disabled={Boolean(processing)}
+                    onClick={() =>
+                      handleReview(request, 'approved')
+                    }
+                  >
+                    <Check size={16} />
+                    {processing === request.id
+                      ? 'Traitement...'
+                      : 'Approuver'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="dashboard-button"
+                    disabled={Boolean(processing)}
+                    onClick={() =>
+                      handleReview(request, 'rejected')
+                    }
+                  >
+                    <X size={16} />
+                    {processing === request.id
+                      ? 'Traitement...'
+                      : 'Refuser'}
+                  </button>
+
+                </div>
+              </article>
+            );
+          })}
 
         </section>
       )}
